@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
+import { SiteFooter } from '@/components/layout/SiteFooter';
+import { SiteHeader } from '@/components/layout/SiteHeader';
 import { content } from '@/content/site';
 import './globals.css';
 
@@ -28,7 +31,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-white text-[#1d1d1f] antialiased">{children}</body>
+      <body className="flex min-h-screen flex-col bg-white text-[#1d1d1f] antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#1d1d1f] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        >
+          {content.nav.skipToContent}
+        </a>
+        <SiteHeader />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter />
+        <FloatingWhatsApp />
+      </body>
     </html>
   );
 }
