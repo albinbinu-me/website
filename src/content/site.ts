@@ -1,0 +1,681 @@
+export interface NavLink {
+  label: string;
+  href: string;
+}
+
+export interface HeroSlide {
+  id: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  secondaryCtaLabel: string;
+  secondaryCtaHref: string;
+  desktopImage: string;
+  mobileImage: string;
+  imageAlt: string;
+  isPlaceholder: boolean;
+}
+
+export interface CategoryMeta {
+  name: string;
+  slug: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  order: number;
+  isPlaceholder: boolean;
+}
+
+export interface SampleBrand {
+  name: string;
+  slug: string;
+  tagline: string;
+  image: string;
+  imageAlt: string;
+  isPlaceholder: boolean;
+}
+
+export interface StoreValue {
+  title: string;
+  description: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  title: string;
+  category: string;
+  image: string;
+  imageAlt: string;
+  isPlaceholder: boolean;
+}
+
+export const content = {
+  brand: {
+    name: 'Mall of Decor',
+    shortName: 'MOD',
+    tagline: 'Curated Home Decor & Interior Accents in Nellikode, Calicut',
+    logoPath: '/images/logo.png',
+    logoAlt: 'Mall of Decor logo',
+    domain: 'https://mallofdecor.in',
+  },
+
+  contact: {
+    // TODO: Replace placeholders below once final shop contact details are provided
+    addressLine1: '[ADDRESS PLACEHOLDER — Nellikode, Calicut]',
+    cityStatePin: 'Nellikode, Kozhikode (Calicut), Kerala',
+    phoneDisplay: '+91 [PHONE PLACEHOLDER]',
+    phoneHref: 'tel:+910000000000',
+    whatsappDigits: '910000000000',
+    whatsappPlaceholderNote: 'WhatsApp number placeholder — update in src/content/site.ts',
+    email: 'mallofdecor.sales@gmail.com',
+    emailHref: 'mailto:mallofdecor.sales@gmail.com',
+    hoursLabel: 'Opening Hours',
+    hoursValue: '[HOURS PLACEHOLDER — e.g. Mon–Sun, 10:00 AM – 9:00 PM]',
+    mapUrl:
+      'https://www.google.com/maps/place/MALL+OF+DECOR/@11.2644867,75.8112772,17z/data=!4m15!1m8!3m7!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!2sMALL+OF+DECOR!8m2!3d11.2644867!4d75.8112772!10e1!16s%2Fg%2F11y2npqzlk!3m5!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!8m2!3d11.2644867!4d75.8112772!16s%2Fg%2F11y2npqzlk?entry=ttu',
+    mapEmbedUrl: 'https://maps.google.com/maps?q=11.2644867,75.8112772&z=17&output=embed',
+    coordinates: {
+      latitude: 11.2644867,
+      longitude: 75.8112772,
+    },
+    socials: {
+      instagramLabel: 'Instagram',
+      instagramHref: 'https://instagram.com',
+      facebookLabel: 'Facebook',
+      facebookHref: 'https://facebook.com',
+    },
+  },
+
+  nav: {
+    skipToContent: 'Skip to main content',
+    menuOpenLabel: 'Open navigation menu',
+    menuCloseLabel: 'Close navigation menu',
+    searchPlaceholder: 'Search clocks, vases, Buddha idols, artificial grass...',
+    searchButtonLabel: 'Search',
+    callCta: 'Call Showroom',
+    whatsappCta: 'WhatsApp',
+    links: [
+      { label: 'Home', href: '/' },
+      { label: 'Products', href: '/products' },
+      { label: 'Offers', href: '/offers' },
+      { label: 'Gallery', href: '/gallery' },
+      { label: 'About', href: '/about' },
+      { label: 'Contact', href: '/contact' },
+    ] satisfies NavLink[],
+  },
+
+  hero: {
+    previousSlideLabel: 'Previous slide',
+    nextSlideLabel: 'Next slide',
+    slideDotPrefix: 'Go to slide',
+    slides: [
+      {
+        id: 'hero-showroom',
+        eyebrow: 'Mall of Decor • Nellikode, Calicut',
+        title: 'Thoughtful accents for modern Kerala homes.',
+        subtitle:
+          'Explore handcrafted wall clocks, serene Buddha idols, metal curios, ceramic vases, and lush artificial turf at our Nellikode showroom.',
+        ctaLabel: 'Browse Products',
+        ctaHref: '/products',
+        secondaryCtaLabel: 'Visit Showroom',
+        secondaryCtaHref: '/contact',
+        desktopImage: '/images/placeholders/hero-1.svg',
+        mobileImage: '/images/placeholders/hero-1.svg',
+        imageAlt: 'Mall of Decor Nellikode showroom showcase banner',
+        isPlaceholder: true,
+      },
+      {
+        id: 'hero-clocks-curios',
+        eyebrow: 'Signature Collection',
+        title: 'Statement wall clocks & handcrafted metal curios.',
+        subtitle:
+          'From Solar Quartz architectural dials to vintage metal miniatures that give shelves and living rooms unmistakable character.',
+        ctaLabel: 'Explore Clocks & Curios',
+        ctaHref: '/products?category=clocks',
+        secondaryCtaLabel: 'Enquire on WhatsApp',
+        secondaryCtaHref: '/contact',
+        desktopImage: '/images/placeholders/hero-2.svg',
+        mobileImage: '/images/placeholders/hero-2.svg',
+        imageAlt: 'Statement wall clocks and metal decor curios banner',
+        isPlaceholder: true,
+      },
+      {
+        id: 'hero-greenery',
+        eyebrow: 'Balcony & Garden Styling',
+        title: 'High-density artificial grass, pots & botanicals.',
+        subtitle:
+          'Low-maintenance turf, sculptural planters, and indoor greens curated for homes, balconies, and commercial spaces in Calicut.',
+        ctaLabel: 'Shop Grass & Plants',
+        ctaHref: '/products?category=grass',
+        secondaryCtaLabel: 'View Active Offers',
+        secondaryCtaHref: '/offers',
+        desktopImage: '/images/placeholders/hero-3.svg',
+        mobileImage: '/images/placeholders/hero-3.svg',
+        imageAlt: 'Artificial grass and indoor greenery decor banner',
+        isPlaceholder: true,
+      },
+    ] satisfies HeroSlide[],
+  },
+
+  home: {
+    categoriesEyebrow: 'Curated Departments',
+    categoriesTitle: 'Shop by Category',
+    categoriesSubtitle: 'Fourteen home decor departments stocked in our Nellikode showroom.',
+    categoriesViewAll: 'View All Products',
+    offersEyebrow: 'Limited-Time Showroom Deals',
+    offersTitle: 'Current Offers',
+    offersSubtitle: 'Seasonal value bundles and showroom specials active right now.',
+    offersViewAll: 'All Offers',
+    featuredEyebrow: 'Handpicked In-Store',
+    featuredTitle: 'Featured Decor',
+    featuredSubtitle:
+      'Popular pieces ready for viewing at Nellikode — enquire instantly on WhatsApp.',
+    featuredViewAll: 'Explore Full Catalog',
+    showroomEyebrow: 'Visit Us in Calicut',
+    showroomTitle: 'Experience every piece in person at Nellikode.',
+    showroomSubtitle:
+      'See finishes, textures, and proportions up close. Our team helps you match pieces to your walls, lighting, and rooms.',
+    showroomDirectionsCta: 'Open in Google Maps',
+    showroomContactCta: 'Send an Enquiry',
+    showroomExteriorImage: '/images/placeholders/showroom-exterior.svg',
+    showroomExteriorAlt: 'Mall of Decor showroom exterior in Nellikode, Calicut',
+    showroomInteriorImage: '/images/placeholders/showroom-interior.svg',
+    showroomInteriorAlt: 'Mall of Decor showroom interior display in Nellikode, Calicut',
+    brandsEyebrow: 'Trusted Makers',
+    brandsTitle: 'Featured Brands & Craft Houses',
+    brandsSubtitle: 'Carefully sourced decor lines built for lasting finish and everyday elegance.',
+  },
+
+  categories: [
+    {
+      name: 'Clocks',
+      slug: 'clocks',
+      description: 'Designer wall clocks, world-map dials, and classic twin-bell table clocks.',
+      image: '/images/products/clock-solar-leaf.jpg',
+      imageAlt: 'Solar Quartz gold and wood wall clock',
+      order: 1,
+      isPlaceholder: false,
+    },
+    {
+      name: 'Metal Decor',
+      slug: 'metal-decor',
+      description:
+        'Sculptural metal wall art, geometric frames, and contemporary metallic accents.',
+      image: '/images/placeholders/cat-metal-decor.svg',
+      imageAlt: 'Metal decor category placeholder',
+      order: 2,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Buddha',
+      slug: 'buddha',
+      description: 'Serene meditating Buddha idols in white-gold, sandstone, and resin finishes.',
+      image: '/images/products/buddha-white-gold.jpg',
+      imageAlt: 'White and gold meditating Buddha idol',
+      order: 3,
+      isPlaceholder: false,
+    },
+    {
+      name: 'Islamic Decor',
+      slug: 'islamic-decor',
+      description: 'Framed Arabic calligraphy, architectural motifs, and spiritual wall pieces.',
+      image: '/images/placeholders/cat-islamic-decor.svg',
+      imageAlt: 'Islamic decor category placeholder',
+      order: 4,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Paintings',
+      slug: 'paintings',
+      description: 'Framed canvas art, landscapes, and contemporary gallery wall sets.',
+      image: '/images/placeholders/cat-paintings.svg',
+      imageAlt: 'Paintings category placeholder',
+      order: 5,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Plants',
+      slug: 'plants',
+      description: 'Lifelike indoor foliage, palms, and vertical green wall panels.',
+      image: '/images/placeholders/cat-plants.svg',
+      imageAlt: 'Plants category placeholder',
+      order: 6,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Curios',
+      slug: 'curios',
+      description:
+        'Handcrafted vintage metal vehicles, collectibles, and tabletop conversation pieces.',
+      image: '/images/products/curio-metal-jeep.jpg',
+      imageAlt: 'Handcrafted metal vintage Jeep curio',
+      order: 7,
+      isPlaceholder: false,
+    },
+    {
+      name: 'Grass',
+      slug: 'grass',
+      description: 'Natural-feel artificial turf rolls for balconies, terraces, and lawns.',
+      image: '/images/products/grass-turf-closeup.jpg',
+      imageAlt: 'High-density green artificial turf grass',
+      order: 8,
+      isPlaceholder: false,
+    },
+    {
+      name: 'Wallpaper',
+      slug: 'wallpaper',
+      description: 'Textured, minimalist, and patterned wall coverings for feature walls.',
+      image: '/images/placeholders/cat-wallpaper.svg',
+      imageAlt: 'Wallpaper category placeholder',
+      order: 9,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Mirrors',
+      slug: 'mirrors',
+      description: 'Statement vanity, entryway, and decorative metal-framed mirrors.',
+      image: '/images/placeholders/cat-mirrors.svg',
+      imageAlt: 'Mirrors category placeholder',
+      order: 10,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Pots',
+      slug: 'pots',
+      description: 'Ceramic, fiber, and minimalist indoor/outdoor planter pots.',
+      image: '/images/placeholders/cat-pots.svg',
+      imageAlt: 'Pots category placeholder',
+      order: 11,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Vases',
+      slug: 'vases',
+      description: 'Textured ceramic, metallic-accent, and floor vases for modern interiors.',
+      image: '/images/products/vase-grey-gold.jpg',
+      imageAlt: 'Textured grey and gold ceramic vase',
+      order: 12,
+      isPlaceholder: false,
+    },
+    {
+      name: 'Flowers',
+      slug: 'flowers',
+      description: 'Long-lasting floral arrangements, stems, and table centerpiece bouquets.',
+      image: '/images/placeholders/cat-flowers.svg',
+      imageAlt: 'Flowers category placeholder',
+      order: 13,
+      isPlaceholder: true,
+    },
+    {
+      name: 'Fountains',
+      slug: 'fountains',
+      description: 'Soothing indoor tabletop and entryway water fountains with ambient LED light.',
+      image: '/images/placeholders/cat-fountains.svg',
+      imageAlt: 'Fountains category placeholder',
+      order: 14,
+      isPlaceholder: true,
+    },
+  ] satisfies CategoryMeta[],
+
+  brands: [
+    {
+      name: 'Solar Quartz',
+      slug: 'solar-quartz',
+      tagline: 'Precision architectural timepieces',
+      image: '/images/placeholders/brand-placeholder.svg',
+      imageAlt: 'Solar Quartz brand mark placeholder',
+      isPlaceholder: true,
+    },
+    {
+      name: 'Time Decor',
+      slug: 'time-decor',
+      tagline: 'Contemporary wall & desk clocks',
+      image: '/images/placeholders/brand-placeholder.svg',
+      imageAlt: 'Time Decor brand mark placeholder',
+      isPlaceholder: true,
+    },
+    {
+      name: 'Artisan Metalworks',
+      slug: 'artisan-metalworks',
+      tagline: 'Handcrafted vintage curios & sculptures',
+      image: '/images/placeholders/brand-placeholder.svg',
+      imageAlt: 'Artisan Metalworks brand mark placeholder',
+      isPlaceholder: true,
+    },
+    {
+      name: 'GreenScape Turf',
+      slug: 'greenscape-turf',
+      tagline: 'UV-stabilized artificial grass & foliage',
+      image: '/images/placeholders/brand-placeholder.svg',
+      imageAlt: 'GreenScape Turf brand mark placeholder',
+      isPlaceholder: true,
+    },
+    {
+      name: 'Serene Studio',
+      slug: 'serene-studio',
+      tagline: 'Spiritual idols, fountains & ceramic vases',
+      image: '/images/placeholders/brand-placeholder.svg',
+      imageAlt: 'Serene Studio brand mark placeholder',
+      isPlaceholder: true,
+    },
+  ] satisfies SampleBrand[],
+
+  productsPage: {
+    eyebrow: 'Showroom Catalog',
+    title: 'All Home Decor',
+    subtitle:
+      'Browse our curated collection. No online checkout — enquire directly for availability and showroom pricing.',
+    allCategoriesLabel: 'All Categories',
+    searchLabel: 'Search products',
+    searchPlaceholder: 'Search by product name or style...',
+    filterHeading: 'Filter by Category',
+    clearFiltersLabel: 'Reset Filters',
+    resultsCountPrefix: 'Showing',
+    resultsCountMiddle: 'of',
+    resultsCountSuffix: 'pieces',
+    emptyTitle: 'No matching decor pieces found',
+    emptyDescription: 'Try clearing your search term or selecting a different category.',
+    previousPageLabel: 'Previous',
+    nextPageLabel: 'Next',
+    pageIndicatorPrefix: 'Page',
+    pageIndicatorSeparator: 'of',
+  },
+
+  productCard: {
+    featuredBadge: 'Featured',
+    availableBadge: 'In Stock',
+    soldOutBadge: 'Sold Out',
+    currencySymbol: '₹',
+    mrpLabel: 'MRP',
+    enquireForPrice: 'Enquire for Price',
+    viewDetailsLabel: 'View Details',
+    whatsappQuickCta: 'Enquire on WhatsApp',
+  },
+
+  productDetail: {
+    breadcrumbsHome: 'Home',
+    breadcrumbsProducts: 'Products',
+    breadcrumbSeparator: '/',
+    categoryLabel: 'Category',
+    brandLabel: 'Brand',
+    availabilityLabel: 'Availability',
+    priceLabel: 'Showroom Price',
+    specsHeading: 'Specifications',
+    descriptionHeading: 'Overview',
+    enquireWhatsappCta: 'Enquire on WhatsApp',
+    callNowCta: 'Call Now',
+    enquireFormCta: 'Send Web Enquiry',
+    relatedHeading: 'More in this look',
+    thumbnailSelectPrefix: 'Select image',
+    whatsappMessageIntro: 'Hello Mall of Decor! I would like to enquire about:',
+    whatsappMessageProductPrefix: 'Product:',
+    whatsappMessageUrlPrefix: 'Link:',
+    whatsappMessageClosing: 'Please share availability and showroom pricing.',
+    showroomNote:
+      'Available to inspect in person at our Nellikode, Calicut showroom. Call or WhatsApp to reserve or request more photos.',
+  },
+
+  offersPage: {
+    eyebrow: 'Showroom Promotions',
+    title: 'Current Offers',
+    subtitle:
+      'Active seasonal offers at Mall of Decor, Nellikode. Expired promotions are automatically archived.',
+    activeUntilPrefix: 'Valid until',
+    viewOfferCta: 'View Offer Details',
+    linkedProductsHeading: 'Featured Products in This Offer',
+    emptyTitle: 'No active offers right now',
+    emptyDescription:
+      'Check back soon or message us on WhatsApp for ongoing in-store bundle pricing.',
+    backToOffersLabel: 'Back to All Offers',
+    enquireOfferCta: 'Enquire About This Offer',
+  },
+
+  galleryPage: {
+    eyebrow: 'Inside Mall of Decor',
+    title: 'Showroom & Collection Gallery',
+    subtitle:
+      'A closer look at our Nellikode displays, clocks, idols, curios, turf, and ceramic accents.',
+    allFilterLabel: 'All Photos',
+    items: [
+      {
+        id: 'gal-clock-leaf',
+        title: 'Solar Quartz Leaf Wall Clock',
+        category: 'Clocks',
+        image: '/images/products/clock-solar-leaf.jpg',
+        imageAlt: 'Solar Quartz gold and wood leaf wall clock',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-clock-world',
+        title: 'Solar Quartz World Map Wall Clock',
+        category: 'Clocks',
+        image: '/images/products/clock-solar-world-map.jpg',
+        imageAlt: 'Solar Quartz bronze and wood world map wall clock',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-clock-bell',
+        title: 'Classic Twin-Bell Table Clock',
+        category: 'Clocks',
+        image: '/images/products/clock-twin-bell-table.jpg',
+        imageAlt: 'Black and white twin-bell quartz table clock',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-buddha-white',
+        title: 'White & Gold Meditating Buddha',
+        category: 'Buddha',
+        image: '/images/products/buddha-white-gold.jpg',
+        imageAlt: 'White and gold Buddha idol displayed in showroom',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-buddha-sandstone',
+        title: 'Sandstone Gold Buddha Idol',
+        category: 'Buddha',
+        image: '/images/products/buddha-sandstone-gold.jpg',
+        imageAlt: 'Sandstone gold Buddha idol in showroom with paintings behind',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-vase-grey',
+        title: 'Textured Grey & Gold Ceramic Vase',
+        category: 'Vases',
+        image: '/images/products/vase-grey-gold.jpg',
+        imageAlt: 'Textured grey ceramic vase with gold flecks inside showroom',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-curio-jeep',
+        title: 'Handcrafted Metal Vintage Jeep',
+        category: 'Curios',
+        image: '/images/products/curio-metal-jeep.jpg',
+        imageAlt: 'Handcrafted gunmetal miniature vintage Jeep on turf',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-curio-car',
+        title: 'Copper & Black Vintage Roadster',
+        category: 'Curios',
+        image: '/images/products/curio-metal-classic-car.jpg',
+        imageAlt: 'Handcrafted copper and black classic car metal curio',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-curio-train',
+        title: 'Metal Steam Locomotive Curio',
+        category: 'Curios',
+        image: '/images/products/curio-metal-locomotive.jpg',
+        imageAlt: 'Handcrafted steel locomotive miniature on green turf',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-curio-moto',
+        title: 'Chain-Wheel Metal Motorcycle',
+        category: 'Curios',
+        image: '/images/products/curio-metal-motorcycle.jpg',
+        imageAlt: 'Handcrafted metal motorcycle curio with chain wheels',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-grass-edge',
+        title: 'Multi-Layer Artificial Grass Turf',
+        category: 'Grass',
+        image: '/images/products/grass-turf-edge.jpg',
+        imageAlt: 'Cross-section of durable artificial grass turf backing',
+        isPlaceholder: false,
+      },
+      {
+        id: 'gal-showroom-wide',
+        title: 'Nellikode Showroom Floor (Placeholder)',
+        category: 'Showroom',
+        image: '/images/placeholders/showroom-interior.svg',
+        imageAlt: 'Wide Mall of Decor showroom interior placeholder',
+        isPlaceholder: true,
+      },
+    ] satisfies GalleryItem[],
+  },
+
+  aboutPage: {
+    eyebrow: 'Our Story',
+    title: 'Designed for warm, memorable spaces in Calicut.',
+    lead: 'Mall of Decor brings together fourteen categories of interior accents under one roof in Nellikode — making it effortless for homeowners, architects, and gift buyers to discover pieces in person.',
+    storyHeading: 'Why we built Mall of Decor',
+    storyParagraphs: [
+      'Home decor looks very different on a phone screen than it does under natural light. We opened Mall of Decor in Nellikode, Calicut so families and designers can compare finishes, weights, textures, and scale before choosing the right piece for their living room, entryway, or balcony.',
+      'From architectural wall clocks and serene Buddha sculptures to Islamic wall calligraphy, indoor fountains, planters, and realistic artificial turf, every shelf is curated for balanced craft and lasting visual calm.',
+    ],
+    valuesHeading: 'What guides our curation',
+    values: [
+      {
+        title: 'See Before You Choose',
+        description:
+          'Every piece in our catalog can be experienced up close at our Nellikode showroom with personal guidance from our team.',
+      },
+      {
+        title: 'Curated Across 14 Categories',
+        description:
+          'Whether styling a single console table or finishing a new home, find clocks, vases, curios, greenery, and wall art in one visit.',
+      },
+      {
+        title: 'Direct, Personal Enquiries',
+        description:
+          'No automated carts or guesswork — message us on WhatsApp or call the showroom for instant stock checks, pricing, and room advice.',
+      },
+    ] satisfies StoreValue[],
+    photosHeading: 'Inside the Nellikode Showroom',
+  },
+
+  contactPage: {
+    eyebrow: 'Get in Touch',
+    title: 'Visit or Enquire with Mall of Decor',
+    subtitle:
+      'Have a question about an item, bulk gifting, or artificial grass sizing? Send us a message or reach us directly on WhatsApp.',
+    detailsHeading: 'Showroom Details',
+    addressLabel: 'Address',
+    phoneLabel: 'Phone',
+    whatsappLabel: 'WhatsApp',
+    emailLabel: 'Email',
+    hoursLabel: 'Opening Hours',
+    mapHeading: 'Find Us on Google Maps',
+    openMapsLabel: 'Get Directions on Google Maps',
+    form: {
+      heading: 'Send an Enquiry',
+      subtitle: 'We respond promptly during showroom hours.',
+      nameLabel: 'Your Name',
+      namePlaceholder: 'Enter your full name',
+      phoneLabel: 'Phone / WhatsApp Number',
+      phonePlaceholder: '+91 98765 43210',
+      productLabel: 'Product Interested In (Optional)',
+      productPlaceholder: 'e.g. Solar Quartz World Map Clock',
+      messageLabel: 'Message',
+      messagePlaceholder: 'Tell us what you are looking for, preferred size, or questions...',
+      honeypotLabel: 'Leave this field empty',
+      submitLabel: 'Send Enquiry',
+      submittingLabel: 'Sending...',
+      successTitle: 'Enquiry sent successfully',
+      successMessage:
+        'Thank you for reaching out to Mall of Decor. Our showroom team will contact you shortly.',
+      validationErrors: {
+        nameRequired: 'Please enter your name (at least 2 characters).',
+        phoneInvalid: 'Please enter a valid 10-digit or international phone number.',
+        messageRequired: 'Please enter a short message (at least 5 characters).',
+        rateLimited: 'Too many requests. Please wait a minute or reach us directly on WhatsApp.',
+        genericError: 'Unable to send enquiry right now. Please try WhatsApp or call us directly.',
+      },
+    },
+  },
+
+  footer: {
+    aboutSummary:
+      'Curated home decor showroom in Nellikode, Calicut — wall clocks, metal decor, Buddha idols, Islamic wall art, artificial grass, vases, and fountains.',
+    quickLinksHeading: 'Explore',
+    categoriesHeading: 'Popular Categories',
+    visitHeading: 'Showroom',
+    followHeading: 'Connect',
+    whatsappDirectCta: 'Chat on WhatsApp',
+    copyrightPrefix: '©',
+    copyrightSuffix: 'Mall of Decor, Nellikode, Calicut. All rights reserved.',
+    noCheckoutNote: 'Showroom Showcase • Direct Enquiry Only',
+  },
+
+  floatingWhatsapp: {
+    ariaLabel: 'Chat with Mall of Decor on WhatsApp',
+    tooltip: 'Enquire on WhatsApp',
+    defaultMessage:
+      'Hello Mall of Decor! I would like to enquire about your home decor collection.',
+  },
+
+  seo: {
+    titleTemplate: '%s | Mall of Decor — Nellikode, Calicut',
+    defaultTitle: 'Mall of Decor | Home Decor Showroom in Nellikode, Calicut',
+    defaultDescription:
+      'Discover curated wall clocks, metal decor, Buddha idols, Islamic decor, paintings, artificial grass, vases, and fountains at Mall of Decor, Nellikode, Kozhikode.',
+    keywords: [
+      'Mall of Decor',
+      'Home decor Nellikode',
+      'Home decor Calicut',
+      'Home decor Kozhikode',
+      'Wall clocks Calicut',
+      'Artificial grass Kozhikode',
+      'Buddha idols Calicut',
+      'Vases and metal curios Kerala',
+    ],
+    pages: {
+      home: {
+        title: 'Mall of Decor | Curated Home Decor in Nellikode, Calicut',
+        description:
+          'Explore clocks, metal decor, Buddha idols, Islamic art, paintings, artificial grass, vases, and fountains at Mall of Decor in Nellikode, Calicut.',
+      },
+      products: {
+        title: 'Products Catalog',
+        description:
+          'Browse all 14 home decor categories stocked at Mall of Decor, Nellikode, Calicut. Enquire directly on WhatsApp or by phone.',
+      },
+      offers: {
+        title: 'Current Showroom Offers',
+        description:
+          'View active seasonal offers and decor deals at Mall of Decor, Nellikode, Calicut.',
+      },
+      gallery: {
+        title: 'Showroom Gallery',
+        description:
+          'Tour photos of Mall of Decor Nellikode — wall clocks, ceramic vases, Buddha idols, vintage metal curios, and artificial grass.',
+      },
+      about: {
+        title: 'About Mall of Decor',
+        description:
+          'Learn about Mall of Decor in Nellikode, Calicut — our curation philosophy, 14 decor departments, and in-store experience.',
+      },
+      contact: {
+        title: 'Contact & Showroom Directions',
+        description:
+          'Visit Mall of Decor in Nellikode, Calicut or send a product enquiry via form, WhatsApp, or phone.',
+      },
+    },
+  },
+} as const;
+
+export type SiteContent = typeof content;
