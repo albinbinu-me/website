@@ -4,10 +4,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { content } from '@/content/site';
+import { content, type HeroSlide } from '@/content/site';
 
-export function HeroSlider() {
-  const slides = content.hero.slides;
+interface HeroSliderProps {
+  slides?: HeroSlide[];
+}
+
+export function HeroSlider({ slides = [...content.hero.slides] }: HeroSliderProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 

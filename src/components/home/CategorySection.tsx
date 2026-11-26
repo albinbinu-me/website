@@ -2,9 +2,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { content } from '@/content/site';
+import type { CmsCategory } from '@/lib/cms';
 
-export function CategorySection() {
-  const sortedCategories = [...content.categories].sort((a, b) => a.order - b.order);
+interface CategorySectionProps {
+  categories?: CmsCategory[];
+}
+
+export function CategorySection({ categories = [...content.categories] }: CategorySectionProps) {
+  const sortedCategories = [...categories].sort((a, b) => a.order - b.order);
 
   return (
     <section className="border-t border-[#f0f0f3] bg-white py-14 sm:py-18">

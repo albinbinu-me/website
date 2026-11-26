@@ -1,7 +1,11 @@
 import Link from 'next/link';
-import { content } from '@/content/site';
+import { content, type SampleBrand } from '@/content/site';
 
-export function BrandStripSection() {
+interface BrandStripSectionProps {
+  brands?: SampleBrand[];
+}
+
+export function BrandStripSection({ brands = [...content.brands] }: BrandStripSectionProps) {
   return (
     <section className="border-t border-[#e8e8ed] bg-white py-14 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -18,7 +22,7 @@ export function BrandStripSection() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {content.brands.map((brand) => (
+          {brands.map((brand) => (
             <Link
               key={brand.slug}
               href={`/products?q=${encodeURIComponent(brand.name)}`}

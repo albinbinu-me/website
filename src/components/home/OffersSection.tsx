@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Calendar } from 'lucide-react';
 import { content } from '@/content/site';
-import { getActiveOffers } from '@/data/sample-catalog';
+import { getActiveOffers, type OfferItem } from '@/data/sample-catalog';
 
 function formatOfferDate(isoDate: string): string {
   return new Intl.DateTimeFormat('en-IN', {
@@ -12,8 +12,12 @@ function formatOfferDate(isoDate: string): string {
   }).format(new Date(isoDate));
 }
 
-export function OffersSection() {
-  const activeOffers = getActiveOffers();
+interface OffersSectionProps {
+  offers?: OfferItem[];
+}
+
+export function OffersSection({ offers }: OffersSectionProps) {
+  const activeOffers = offers ?? getActiveOffers();
   if (activeOffers.length === 0) {
     return null;
   }

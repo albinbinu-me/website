@@ -2,10 +2,14 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { ProductCard } from '@/components/products/ProductCard';
 import { content } from '@/content/site';
-import { sampleProducts } from '@/data/sample-catalog';
+import { sampleProducts, type ProductItem } from '@/data/sample-catalog';
 
-export function FeaturedProductsSection() {
-  const featuredProducts = sampleProducts.filter((item) => item.featured).slice(0, 8);
+interface FeaturedProductsSectionProps {
+  products?: ProductItem[];
+}
+
+export function FeaturedProductsSection({ products }: FeaturedProductsSectionProps) {
+  const featuredProducts = (products ?? sampleProducts.filter((item) => item.featured)).slice(0, 8);
 
   return (
     <section className="border-t border-[#e8e8ed] bg-white py-14 sm:py-18">

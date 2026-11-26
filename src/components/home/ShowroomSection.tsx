@@ -1,10 +1,19 @@
 import Link from 'next/link';
 import { Clock, ExternalLink, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { content } from '@/content/site';
+import type { CmsShowroom } from '@/lib/cms';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
-export function ShowroomSection() {
+interface ShowroomSectionProps {
+  showroom?: CmsShowroom;
+}
+
+export function ShowroomSection({ showroom }: ShowroomSectionProps) {
   const whatsappUrl = buildWhatsAppUrl(content.floatingWhatsapp.defaultMessage);
+  const address = showroom?.address || content.contact.addressLine1;
+  const hours = showroom?.hours || content.contact.hoursValue;
+  const phone = showroom?.phone || content.contact.phoneDisplay;
+  const mapUrl = showroom?.mapLink || content.contact.mapUrl;
 
   return (
     <section className="border-t border-[#e8e8ed] bg-[#f5f5f7] py-14 sm:py-20">
@@ -29,7 +38,7 @@ export function ShowroomSection() {
                     <dt className="font-semibold text-[#1d1d1f]">
                       {content.contactPage.addressLabel}
                     </dt>
-                    <dd className="text-[#6e6e73]">{content.contact.addressLine1}</dd>
+                    <dd className="text-[#6e6e73]">{address}</dd>
                   </div>
                 </div>
 
@@ -39,7 +48,7 @@ export function ShowroomSection() {
                     <dt className="font-semibold text-[#1d1d1f]">
                       {content.contactPage.hoursLabel}
                     </dt>
-                    <dd className="text-[#6e6e73]">{content.contact.hoursValue}</dd>
+                    <dd className="text-[#6e6e73]">{hours}</dd>
                   </div>
                 </div>
 
@@ -54,7 +63,7 @@ export function ShowroomSection() {
                         href={content.contact.phoneHref}
                         className="text-[#6e6e73] hover:text-[#1d1d1f] hover:underline"
                       >
-                        {content.contact.phoneDisplay}
+                        {phone}
                       </a>
                     </dd>
                   </div>
@@ -81,7 +90,7 @@ export function ShowroomSection() {
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <a
-                href={content.contact.mapUrl}
+                href={mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-[#1d1d1f] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#333336]"

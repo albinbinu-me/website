@@ -630,6 +630,21 @@ export const content = {
       'Hello Mall of Decor! I would like to enquire about your home decor collection.',
   },
 
+  adminCsvImport: {
+    heading: 'Bulk Import Products (CSV)',
+    description:
+      'Upload a CSV file to create or update products by slug. Required columns: name, slug, categorySlug, shortDescription.',
+    downloadTemplateLabel: 'Download Sample CSV Template',
+    uploadLabel: 'Choose CSV File',
+    importingLabel: 'Importing products...',
+    successPrefix: 'Import complete:',
+    createdLabel: 'created',
+    updatedLabel: 'updated',
+    errorPrefix: 'Import failed:',
+    rowPrefix: 'Row',
+    sampleFileName: 'mall-of-decor-products-template.csv',
+  },
+
   seo: {
     titleTemplate: '%s | Mall of Decor — Nellikode, Calicut',
     defaultTitle: 'Mall of Decor | Home Decor Showroom in Nellikode, Calicut',
