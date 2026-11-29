@@ -223,10 +223,6 @@ const baseProducts: ProductItem[] = [
         url: '/images/products/curio-metal-classic-car.jpg',
         alt: 'Handcrafted copper and black vintage car metal curio',
       },
-      {
-        url: '/images/products/curio-metal-roadster.jpg',
-        alt: 'Handcrafted open-top metal vintage roadster curio',
-      },
     ],
     shortDescription: 'Two-tone copper and matte-black handcrafted classic automobile sculpture.',
     description:
@@ -306,14 +302,6 @@ const baseProducts: ProductItem[] = [
         url: '/images/products/grass-turf-closeup.jpg',
         alt: 'Close-up of dual-tone green artificial grass blades',
       },
-      {
-        url: '/images/products/grass-turf-edge.jpg',
-        alt: 'Cross-section of artificial turf pile and heavy-duty backing',
-      },
-      {
-        url: '/images/products/grass-turf-top.jpg',
-        alt: 'Top-down texture of dense artificial lawn grass',
-      },
     ],
     shortDescription:
       'Soft dual-tone green turf with realistic thatch layer and heavy-duty drainage backing.',
@@ -338,8 +326,8 @@ const baseProducts: ProductItem[] = [
     brandName: 'GreenScape Turf',
     images: [
       {
-        url: '/images/products/grass-turf-top.jpg',
-        alt: 'Dense artificial vertical green wall turf mat texture',
+        url: '/images/products/vertical-wall-tropical-panel.jpg',
+        alt: 'Indoor vertical green wall foliage feature panel with tropical plants',
       },
     ],
     shortDescription:
@@ -393,8 +381,8 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/products/vase-grey-gold.jpg',
-        alt: 'Ceramic decorative vase displayed at Mall of Decor',
+        url: '/images/placeholders/items/tall-fluted-ivory-brass-floor-vase.svg',
+        alt: 'Tall fluted ivory and brass floor vase',
       },
     ],
     shortDescription:
@@ -420,7 +408,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Artisan Metalworks',
     images: [
       {
-        url: '/images/placeholders/cat-metal-decor.svg',
+        url: '/images/placeholders/items/botanical-ginkgo-gold-metal-wall-sculpture.svg',
         alt: 'Botanical gold metal wall decor sculpture',
       },
     ],
@@ -447,7 +435,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Artisan Metalworks',
     images: [
       {
-        url: '/images/placeholders/cat-metal-decor.svg',
+        url: '/images/placeholders/items/geometric-sunburst-iron-wall-medallion.svg',
         alt: 'Geometric sunburst iron wall decor medallion',
       },
     ],
@@ -473,7 +461,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-islamic-decor.svg',
+        url: '/images/placeholders/items/ayatul-kursi-laser-cut-metal-calligraphy.svg',
         alt: 'Ayatul Kursi Islamic calligraphy metal wall art',
       },
     ],
@@ -500,7 +488,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-islamic-decor.svg',
+        url: '/images/placeholders/items/framed-kufic-calligraphy-3-piece-wall-set.svg',
         alt: 'Framed Kufic Islamic calligraphy wall art set',
       },
     ],
@@ -526,7 +514,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-paintings.svg',
+        url: '/images/placeholders/items/minimalist-gold-foil-abstract-framed-painting.svg',
         alt: 'Framed minimalist abstract gold-foil canvas painting',
       },
     ],
@@ -553,8 +541,8 @@ const baseProducts: ProductItem[] = [
     brandName: 'GreenScape Turf',
     images: [
       {
-        url: '/images/placeholders/cat-plants.svg',
-        alt: 'Artificial fiddle leaf fig indoor tree in planter',
+        url: '/images/products/plant-fiddle-leaf-fig-tree.jpg',
+        alt: 'Artificial fiddle leaf fig tree in textured stoneware planter',
       },
     ],
     shortDescription:
@@ -579,7 +567,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-wallpaper.svg',
+        url: '/images/placeholders/items/washable-linen-texture-pvc-wallpaper-roll.svg',
         alt: 'Washable textured linen PVC wallpaper roll',
       },
     ],
@@ -606,7 +594,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Artisan Metalworks',
     images: [
       {
-        url: '/images/placeholders/cat-mirrors.svg',
+        url: '/images/placeholders/items/brushed-brass-round-wall-mirror-24in.svg',
         alt: 'Round brushed brass metal framed wall mirror',
       },
     ],
@@ -633,7 +621,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-mirrors.svg',
+        url: '/images/placeholders/items/warm-white-led-backlit-pebble-mirror.svg',
         alt: 'LED backlit designer vanity and foyer wall mirror',
       },
     ],
@@ -657,7 +645,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'GreenScape Turf',
     images: [
       {
-        url: '/images/placeholders/cat-pots.svg',
+        url: '/images/placeholders/items/fluted-matte-fiberstone-planter-pots-set.svg',
         alt: 'Fluted matte stone-finish balcony and indoor planter pots',
       },
     ],
@@ -684,7 +672,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-flowers.svg',
+        url: '/images/placeholders/items/velvet-rose-silver-eucalyptus-bouquet.svg',
         alt: 'Artificial velvet rose and eucalyptus floral arrangement',
       },
     ],
@@ -710,8 +698,8 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-fountains.svg',
-        alt: 'Tiered slate tabletop indoor water fountain with warm LED light',
+        url: '/images/products/fountain-tiered-slate-led.jpg',
+        alt: 'Tiered matte slate tabletop indoor water fountain with warm LED light',
       },
     ],
     shortDescription:
@@ -737,7 +725,7 @@ const baseProducts: ProductItem[] = [
     brandName: 'Serene Studio',
     images: [
       {
-        url: '/images/placeholders/cat-fountains.svg',
+        url: '/images/placeholders/items/cascading-buddha-serenity-floor-fountain.svg',
         alt: 'Cascading Buddha serenity indoor water fountain',
       },
     ],

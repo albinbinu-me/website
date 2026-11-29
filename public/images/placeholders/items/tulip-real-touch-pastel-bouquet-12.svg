@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Real-Touch Pastel Tulip Bouquet (12 Stems)">
+  <defs>
+    <linearGradient id="g-tulip-real-touch-pastel-bouquet-12" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8faf9"/>
+      <stop offset="100%" stop-color="#e8f0ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#g-tulip-real-touch-pastel-bouquet-12)"/>
+  <rect x="34" y="34" width="732" height="732" rx="40" fill="none" stroke="#182b24" stroke-opacity="0.08" stroke-width="2"/>
+  <g transform="translate(400 375)">
+        <circle cx="0" cy="-64" r="32" fill="#3b7a57" fill-opacity="0.22" stroke="#182b24" stroke-width="3.5"/>
+        <circle cx="-48" cy="-32" r="28" fill="#ffffff" stroke="#3b7a57" stroke-width="3.5"/>
+        <circle cx="48" cy="-32" r="28" fill="#ffffff" stroke="#3b7a57" stroke-width="3.5"/>
+        <path d="M-40 24 H40 L26 112 H-26 Z" fill="#ffffff" stroke="#182b24" stroke-width="4"/>
+      </g>
+  <g transform="translate(400 618)">
+    <rect x="-165" y="-22" width="330" height="44" rx="22" fill="#ffffff" stroke="#3b7a57" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="0" y="6" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" letter-spacing="1.2" fill="#3b7a57">BOUQUETS</text>
+  </g>
+  <text x="400" y="688" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" fill="#182b24">Real-Touch Pastel Tulip Bouquet (1...</text>
+  <text x="400" y="724" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="500" fill="#182b24" fill-opacity="0.55">MALL OF DECOR · IN-SHOWROOM STOCK</text>
+</svg>

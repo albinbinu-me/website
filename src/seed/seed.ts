@@ -55,7 +55,31 @@ export async function seedDatabase() {
     );
   }
 
-  // 4. Batch upsert all 196 products across all 19 categories via JSONB recordset
+  // 4. Remove retired sample slugs renamed to match showroom photography, then batch upsert
+  const retiredSlugs = [
+    'seven-running-horses-vastu-framed-art',
+    'nordic-arch-terracotta-abstract-set',
+    'bush-plant-bougainvillea-bloom-pot',
+    'royal-metal-rickshaw-auto-collectible',
+    'matte-white-ceramic-table-planter-gold-stand',
+    'crimson-velvet-rose-wedding-bouquet',
+    'cherry-blossom-pink-branch-stem-bundle',
+    'minimalist-white-lotus-bowl-desk-fountain',
+    'pleated-linen-ceramic-bedside-lamp',
+    'fluted-terracotta-fabric-bedside-lamp-pair',
+    'travertine-brass-living-table-lamp',
+    'brushed-gold-dome-mushroom-table-lamp',
+    'moroccan-brass-filigree-lantern-table-lamp',
+    'smoked-glass-brass-candle-holder-trio',
+    'brushed-gold-galloping-horse-table-sculpture',
+    'crystal-lotus-tealight-centerpiece-bowl',
+    'ceramic-infinity-knot-tabletop-accent',
+    'teak-wood-carved-mandala-wall-relief',
+    'carved-wood-tree-of-life-wall-frame',
+    'hand-turned-acacia-pillar-candle-stands',
+  ];
+  await dbQuery('DELETE FROM portal_products WHERE slug = ANY($1::text[])', [retiredSlugs]);
+
   const productsPayload = sampleProducts.map((prod) => ({
     name: prod.name,
     slug: prod.slug,
@@ -107,7 +131,10 @@ export async function seedDatabase() {
      ON CONFLICT (slug) DO UPDATE
      SET sub_category = CASE WHEN portal_products.sub_category = '' THEN EXCLUDED.sub_category ELSE portal_products.sub_category END,
          category_slug = EXCLUDED.category_slug,
-         name = EXCLUDED.name`,
+         name = EXCLUDED.name,
+         short_description = EXCLUDED.short_description,
+         description = EXCLUDED.description,
+         images_json = CASE WHEN portal_products.images_json::text LIKE '%/api/media/%' THEN portal_products.images_json ELSE EXCLUDED.images_json END`,
     [JSON.stringify(productsPayload)],
   );
 
