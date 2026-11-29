@@ -1,15 +1,12 @@
-import config from '@payload-config';
 import { NextResponse } from 'next/server';
-import { getPayload } from 'payload';
+import { revalidateStorefrontPaths } from '@/hooks/revalidate';
+import { requirePortalRole } from '@/lib/auth';
 import { importProductsFromCsv } from '@/lib/csv-import';
 
 export async function POST(request: Request) {
   try {
-    const payload = await getPayload({ config });
-    const { user } = await payload.auth({ headers: request.headers });
-    const role = (user as { role?: string } | null | undefined)?.role;
-
-    if (!user || (role !== 'admin' && role !== 'editor')) {
+    const user = await requirePortalRole(['admin', 'editor']);
+    if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -25,8 +22,9 @@ export async function POST(request: Request) {
     }
 
     const csvText = await file.text();
-    const summary = await importProductsFromCsv(payload, csvText);
+    const summary = await importProductsFromCsv(csvText);
 
+    revalidateStorefrontPaths(['/', '/products', '/offers', '/gallery']);
     return NextResponse.json(summary, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unexpected CSV import error';

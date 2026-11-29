@@ -1,5 +1,10 @@
-import type { Payload } from 'payload';
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
+import { type CsvImportSummary } from '@/lib/csv-template';
+import { dbQuery } from '@/lib/db';
+
+export type { CsvImportSummary };
 
 const csvRowSchema = z.object({
   name: z.string().trim().min(2),
@@ -19,18 +24,6 @@ const csvRowSchema = z.object({
   specs: z.string().trim().optional(),
   imageFilename: z.string().trim().optional(),
 });
-
-export interface CsvImportSummary {
-  created: number;
-  updated: number;
-  errors: Array<{ row: number; message: string }>;
-}
-
-export const SAMPLE_PRODUCT_CSV = [
-  'name,slug,categorySlug,brandName,shortDescription,description,price,mrp,featured,status,specs,imageFilename',
-  '"Solar Quartz Leaf Wall Clock","solar-quartz-leaf-wall-clock","clocks","Solar Quartz","Brushed gold concentric metal rings with teak-tone leaf accents.","Architectural silent sweep wall clock for living and dining rooms.",3490,4290,true,available,"Movement:Solar Quartz Silent|Material:Metal & Wood","clock-solar-leaf.jpg"',
-  '"White & Gold Meditating Buddha","white-gold-meditating-buddha","buddha","Serene Studio","Satin white and gold-trimmed meditating Buddha sculpture.","Fine resin sculpture suited for entryways and living niches.",,,true,available,"Finish:Satin White & Gold|Material:Polyresin","buddha-white-gold.jpg"',
-].join('\n');
 
 export function parseCsvRecords(csvText: string): string[][] {
   const rows: string[][] = [];
@@ -92,12 +85,12 @@ function slugifyText(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-function parseOptionalNumber(raw: string | undefined): number | undefined {
+function parseOptionalNumber(raw: string | undefined): number | null {
   if (!raw || raw.trim().length === 0) {
-    return undefined;
+    return null;
   }
   const num = Number(raw.replace(/,/g, ''));
-  return Number.isFinite(num) && num >= 0 ? num : undefined;
+  return Number.isFinite(num) && num >= 0 ? Math.round(num) : null;
 }
 
 function parseSpecsString(raw: string | undefined): Array<{ label: string; value: string }> {
@@ -121,10 +114,27 @@ function parseSpecsString(raw: string | undefined): Array<{ label: string; value
     .filter((item): item is { label: string; value: string } => item !== null);
 }
 
-export async function importProductsFromCsv(
-  payload: Payload,
-  csvText: string,
-): Promise<CsvImportSummary> {
+function resolveProductImageUrl(
+  imageFilename: string | undefined,
+  mediaMap: Map<string, string>,
+): string | null {
+  if (!imageFilename || imageFilename.trim().length === 0) {
+    return null;
+  }
+  const clean = path.basename(imageFilename.trim());
+  const uploadedUrl = mediaMap.get(clean.toLowerCase());
+  if (uploadedUrl) {
+    return uploadedUrl;
+  }
+
+  const publicProductPath = path.resolve(process.cwd(), 'public', 'images', 'products', clean);
+  if (fs.existsSync(publicProductPath)) {
+    return `/images/products/${clean}`;
+  }
+  return null;
+}
+
+export async function importProductsFromCsv(csvText: string): Promise<CsvImportSummary> {
   const table = parseCsvRecords(csvText);
   if (table.length < 2) {
     return {
@@ -137,29 +147,15 @@ export async function importProductsFromCsv(
   const headers = (table[0] ?? []).map((h) => h.trim());
   const summary: CsvImportSummary = { created: 0, updated: 0, errors: [] };
 
-  const categoriesRes = await payload.find({ collection: 'categories', limit: 200 });
-  const categoryBySlug = new Map<string, number | string>();
-  for (const cat of categoriesRes.docs) {
-    if (typeof cat.slug === 'string') {
-      categoryBySlug.set(cat.slug, cat.id);
-    }
-  }
+  const [catRes, brandRes, mediaRes] = await Promise.all([
+    dbQuery<{ slug: string }>('SELECT slug FROM portal_categories'),
+    dbQuery<{ name: string }>('SELECT name FROM portal_brands'),
+    dbQuery<{ filename: string; url: string }>('SELECT filename, url FROM portal_media'),
+  ]);
 
-  const brandsRes = await payload.find({ collection: 'brands', limit: 200 });
-  const brandByName = new Map<string, number | string>();
-  for (const brand of brandsRes.docs) {
-    if (typeof brand.name === 'string') {
-      brandByName.set(brand.name.toLowerCase(), brand.id);
-    }
-  }
-
-  const mediaRes = await payload.find({ collection: 'media', limit: 500 });
-  const mediaByFilename = new Map<string, number | string>();
-  for (const media of mediaRes.docs) {
-    if (typeof media.filename === 'string') {
-      mediaByFilename.set(media.filename.toLowerCase(), media.id);
-    }
-  }
+  const categorySlugs = new Set(catRes.rows.map((r) => r.slug));
+  const brandNames = new Set(brandRes.rows.map((r) => r.name.toLowerCase()));
+  const mediaByFilename = new Map(mediaRes.rows.map((r) => [r.filename.toLowerCase(), r.url]));
 
   for (let rowIndex = 1; rowIndex < table.length; rowIndex += 1) {
     const cells = table[rowIndex] ?? [];
@@ -184,8 +180,7 @@ export async function importProductsFromCsv(
     }
 
     const row = parsed.data;
-    const categoryId = categoryBySlug.get(row.categorySlug);
-    if (!categoryId) {
+    if (!categorySlugs.has(row.categorySlug)) {
       summary.errors.push({
         row: rowIndex + 1,
         message: `Unknown categorySlug "${row.categorySlug}". Create the category first.`,
@@ -193,65 +188,80 @@ export async function importProductsFromCsv(
       continue;
     }
 
-    let brandId: number | string | undefined;
-    if (row.brandName && row.brandName.length > 0) {
-      const key = row.brandName.toLowerCase();
-      brandId = brandByName.get(key);
-      if (!brandId) {
-        const createdBrand = await payload.create({
-          collection: 'brands',
-          data: {
-            name: row.brandName,
-            slug: slugifyText(row.brandName),
-            order: brandByName.size + 1,
-          },
-        });
-        brandId = createdBrand.id;
-        brandByName.set(key, brandId);
-      }
+    const brandName = row.brandName?.trim() || '';
+    if (brandName && !brandNames.has(brandName.toLowerCase())) {
+      await dbQuery(
+        'INSERT INTO portal_brands (name, slug, tagline, image_url, sort_order) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (slug) DO NOTHING',
+        [brandName, slugifyText(brandName), '', '', brandNames.size + 1],
+      );
+      brandNames.add(brandName.toLowerCase());
     }
 
-    const images: Array<{ image: number | string }> = [];
-    if (row.imageFilename && row.imageFilename.length > 0) {
-      const matchedMediaId = mediaByFilename.get(row.imageFilename.toLowerCase());
-      if (matchedMediaId) {
-        images.push({ image: matchedMediaId });
-      }
-    }
+    const imageUrl = resolveProductImageUrl(row.imageFilename, mediaByFilename);
+    const imagesJson = imageUrl ? [{ url: imageUrl, alt: row.name }] : [];
+    const specsJson = parseSpecsString(row.specs);
+    const price = parseOptionalNumber(row.price);
+    const mrp = parseOptionalNumber(row.mrp);
+    const featured = row.featured?.toLowerCase() === 'true';
+    const status = row.status ?? 'available';
 
-    const data = {
-      name: row.name,
-      slug: row.slug,
-      category: categoryId,
-      ...(brandId ? { brand: brandId } : {}),
-      ...(images.length > 0 ? { images } : {}),
-      shortDescription: row.shortDescription,
-      description: row.description || row.shortDescription,
-      specs: parseSpecsString(row.specs),
-      price: parseOptionalNumber(row.price),
-      mrp: parseOptionalNumber(row.mrp),
-      featured: row.featured?.toLowerCase() === 'true',
-      status: row.status ?? 'available',
-    };
+    const existing = await dbQuery<{ id: number }>(
+      'SELECT id FROM portal_products WHERE slug = $1 LIMIT 1',
+      [row.slug],
+    );
 
-    const existing = await payload.find({
-      collection: 'products',
-      where: { slug: { equals: row.slug } },
-      limit: 1,
-    });
-
-    if (existing.docs[0]) {
-      await payload.update({
-        collection: 'products',
-        id: existing.docs[0].id,
-        data,
-      });
+    if (existing.rows[0]) {
+      await dbQuery(
+        `UPDATE portal_products
+         SET name = $1,
+             category_slug = $2,
+             brand_name = $3,
+             images_json = CASE WHEN jsonb_array_length($4::jsonb) > 0 THEN $4::jsonb ELSE images_json END,
+             short_description = $5,
+             description = $6,
+             specs_json = $7::jsonb,
+             price = $8,
+             mrp = $9,
+             featured = $10,
+             status = $11,
+             updated_at = NOW()
+         WHERE id = $12`,
+        [
+          row.name,
+          row.categorySlug,
+          brandName,
+          JSON.stringify(imagesJson),
+          row.shortDescription,
+          row.description || row.shortDescription,
+          JSON.stringify(specsJson),
+          price,
+          mrp,
+          featured,
+          status,
+          existing.rows[0].id,
+        ],
+      );
       summary.updated += 1;
     } else {
-      await payload.create({
-        collection: 'products',
-        data,
-      });
+      await dbQuery(
+        `INSERT INTO portal_products
+           (name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8::jsonb, $9, $10, $11, $12)`,
+        [
+          row.name,
+          row.slug,
+          row.categorySlug,
+          brandName,
+          JSON.stringify(imagesJson),
+          row.shortDescription,
+          row.description || row.shortDescription,
+          JSON.stringify(specsJson),
+          price,
+          mrp,
+          featured,
+          status,
+        ],
+      );
       summary.created += 1;
     }
   }

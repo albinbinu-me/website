@@ -23,10 +23,10 @@
 - **Framework:** Next.js (App Router) + TypeScript (`strict: true`)
 - **Package Manager:** `npm`
 - **Styling & Media:** Tailwind CSS + `next/image` for all images
-- **CMS & Database:** Payload CMS embedded in the same Next.js app at `/admin`, backed by **PostgreSQL** (`@payloadcms/db-postgres`)
+- **CMS & Database:** Custom React.js Admin Portal at `/admin` backed directly by **PostgreSQL** (`pg`) with PBKDF2-HMAC-SHA256 password hashing and AES-256-GCM (SHA-256 derived key) encrypted `HttpOnly` sessions
 - **Email:** Resend (for enquiry notifications to `mallofdecor.sales@gmail.com`)
 - **Code Quality:** ESLint (with `react/jsx-no-literals` enforced) + Prettier
-- **Media Storage (Current):** Local disk storage for development; cloud storage adapter (S3/R2/Vercel Blob) to be decided when deployment target (VPS vs Vercel) is chosen.
+- **Media Storage (Current):** Local disk storage (`media/` served via `/api/media/[filename]`) for development; cloud storage adapter (S3/R2/Vercel Blob) to be decided when deployment target (VPS vs Vercel) is chosen.
 
 ---
 

@@ -1,292 +1,134 @@
-import path from 'node:path';
-import config from '@payload-config';
-import { getPayload, type Payload } from 'payload';
 import { content } from '@/content/site';
 import { sampleOffers, sampleProducts } from '@/data/sample-catalog';
-
-async function ensureMedia(
-  payload: Payload,
-  relativePublicPath: string,
-  alt: string,
-): Promise<number | string> {
-  const filename = path.basename(relativePublicPath);
-  const existing = await payload.find({
-    collection: 'media',
-    where: { filename: { equals: filename } },
-    limit: 1,
-  });
-
-  if (existing.docs[0]) {
-    return existing.docs[0].id;
-  }
-
-  const normalized = relativePublicPath.replace(/^\/+/, '');
-  const fullPath = path.resolve(process.cwd(), 'public', normalized);
-
-  const created = await payload.create({
-    collection: 'media',
-    filePath: fullPath,
-    data: { alt },
-    context: { disableRevalidate: true },
-  });
-
-  return created.id;
-}
+import { hashPassword } from '@/lib/crypto';
+import { dbQuery } from '@/lib/db';
 
 export async function seedDatabase() {
-  const payload = await getPayload({ config });
-
-  // 1. Seed default Admin and Editor accounts only when no users exist yet
-  const usersCount = await payload.count({ collection: 'users' });
-  if (usersCount.totalDocs === 0) {
-    await payload.create({
-      collection: 'users',
-      data: {
-        name: 'Mall of Decor Admin',
-        email: 'admin@mallofdecor.in',
-        password: 'ChangeMeAdmin!2026',
-        role: 'admin',
-      },
-      context: { disableRevalidate: true },
-    });
-
-    await payload.create({
-      collection: 'users',
-      data: {
-        name: 'Mall of Decor Editor',
-        email: 'editor@mallofdecor.in',
-        password: 'ChangeMeEditor!2026',
-        role: 'editor',
-      },
-      context: { disableRevalidate: true },
-    });
-    console.log('Seeded default users: admin@mallofdecor.in and editor@mallofdecor.in');
-  }
-
-  // 2. Seed Media for uploaded product photos and offer banners
-  const mediaIdByPublicPath = new Map<string, number | string>();
-
-  for (const cat of content.categories) {
-    if (!cat.isPlaceholder) {
-      const id = await ensureMedia(payload, cat.image, cat.imageAlt);
-      mediaIdByPublicPath.set(cat.image, id);
-    }
-  }
-
-  for (const prod of sampleProducts) {
-    for (const img of prod.images) {
-      if (!mediaIdByPublicPath.has(img.url)) {
-        const id = await ensureMedia(payload, img.url, img.alt);
-        mediaIdByPublicPath.set(img.url, id);
-      }
-    }
-  }
-
-  const desktopOfferBannerId = await ensureMedia(
-    payload,
-    '/images/placeholders/offer-banner-desktop.svg',
-    'Showroom seasonal offer desktop banner placeholder',
+  // 1. Seed default Admin and Editor accounts only when portal_users is empty
+  const usersCount = await dbQuery<{ count: string }>(
+    'SELECT COUNT(*)::text AS count FROM portal_users',
   );
-  const mobileOfferBannerId = await ensureMedia(
-    payload,
-    '/images/placeholders/offer-banner-mobile.svg',
-    'Showroom seasonal offer mobile banner placeholder',
-  );
-
-  // 3. Seed Categories (14)
-  const categoryIdBySlug = new Map<string, number | string>();
-  for (const cat of content.categories) {
-    const existing = await payload.find({
-      collection: 'categories',
-      where: { slug: { equals: cat.slug } },
-      limit: 1,
-    });
-
-    const uploadedId = mediaIdByPublicPath.get(cat.image);
-    const data = {
-      name: cat.name,
-      slug: cat.slug,
-      description: cat.description,
-      ...(uploadedId ? { image: uploadedId } : {}),
-      fallbackImagePath: cat.image,
-      order: cat.order,
-    };
-
-    if (existing.docs[0]) {
-      categoryIdBySlug.set(cat.slug, existing.docs[0].id);
-    } else {
-      const created = await payload.create({
-        collection: 'categories',
-        data,
-        context: { disableRevalidate: true },
-      });
-      categoryIdBySlug.set(cat.slug, created.id);
-    }
+  if (Number(usersCount.rows[0]?.count ?? 0) === 0) {
+    await dbQuery(
+      'INSERT INTO portal_users (name, email, password_hash, role) VALUES ($1, $2, $3, $4)',
+      ['Mall of Decor Admin', 'admin@mallofdecor.in', hashPassword('ChangeMeAdmin!2026'), 'admin'],
+    );
+    await dbQuery(
+      'INSERT INTO portal_users (name, email, password_hash, role) VALUES ($1, $2, $3, $4)',
+      [
+        'Mall of Decor Editor',
+        'editor@mallofdecor.in',
+        hashPassword('ChangeMeEditor!2026'),
+        'editor',
+      ],
+    );
+    console.log(
+      'Seeded portal users (PBKDF2-SHA256): admin@mallofdecor.in and editor@mallofdecor.in',
+    );
   }
 
-  // 4. Seed Brands (5)
-  const brandIdByName = new Map<string, number | string>();
+  // 2. Seed Categories (14)
+  for (const cat of content.categories) {
+    await dbQuery(
+      `INSERT INTO portal_categories (name, slug, description, image_url, sort_order)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (slug) DO NOTHING`,
+      [cat.name, cat.slug, cat.description, cat.image, cat.order],
+    );
+  }
+
+  // 3. Seed Brands (5)
   for (let idx = 0; idx < content.brands.length; idx += 1) {
     const brand = content.brands[idx];
     if (!brand) {
       continue;
     }
-    const existing = await payload.find({
-      collection: 'brands',
-      where: { slug: { equals: brand.slug } },
-      limit: 1,
-    });
-    if (existing.docs[0]) {
-      brandIdByName.set(brand.name, existing.docs[0].id);
-    } else {
-      const created = await payload.create({
-        collection: 'brands',
-        data: {
-          name: brand.name,
-          slug: brand.slug,
-          tagline: brand.tagline,
-          fallbackImagePath: brand.image,
-          order: idx + 1,
-        },
-        context: { disableRevalidate: true },
-      });
-      brandIdByName.set(brand.name, created.id);
-    }
+    await dbQuery(
+      `INSERT INTO portal_brands (name, slug, tagline, image_url, sort_order)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (slug) DO NOTHING`,
+      [brand.name, brand.slug, brand.tagline, brand.image, idx + 1],
+    );
   }
 
-  // 5. Seed Products (11)
-  const productIdBySlug = new Map<string, number | string>();
+  // 4. Seed Products (11)
   for (const prod of sampleProducts) {
-    const existing = await payload.find({
-      collection: 'products',
-      where: { slug: { equals: prod.slug } },
-      limit: 1,
-    });
-
-    if (existing.docs[0]) {
-      productIdBySlug.set(prod.slug, existing.docs[0].id);
-      continue;
-    }
-
-    const categoryId = categoryIdBySlug.get(prod.categorySlug);
-    if (!categoryId) {
-      continue;
-    }
-    const brandId = brandIdByName.get(prod.brandName);
-    const images = prod.images
-      .map((img) => {
-        const mediaId = mediaIdByPublicPath.get(img.url);
-        return mediaId ? { image: mediaId } : null;
-      })
-      .filter((entry): entry is { image: number | string } => entry !== null);
-
-    const created = await payload.create({
-      collection: 'products',
-      data: {
-        name: prod.name,
-        slug: prod.slug,
-        category: categoryId,
-        ...(brandId ? { brand: brandId } : {}),
-        images,
-        shortDescription: prod.shortDescription,
-        description: prod.description,
-        specs: prod.specs,
-        price: prod.price,
-        mrp: prod.mrp,
-        featured: prod.featured,
-        status: prod.status,
-      },
-      context: { disableRevalidate: true },
-    });
-    productIdBySlug.set(prod.slug, created.id);
+    await dbQuery(
+      `INSERT INTO portal_products
+         (name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8::jsonb, $9, $10, $11, $12)
+       ON CONFLICT (slug) DO NOTHING`,
+      [
+        prod.name,
+        prod.slug,
+        prod.categorySlug,
+        prod.brandName,
+        JSON.stringify(prod.images),
+        prod.shortDescription,
+        prod.description,
+        JSON.stringify(prod.specs),
+        prod.price ?? null,
+        prod.mrp ?? null,
+        prod.featured,
+        prod.status,
+      ],
+    );
   }
 
-  // 6. Seed Offers (2 active + 1 expired)
+  // 5. Seed Offers (2 active + 1 expired)
   for (const offer of sampleOffers) {
-    const existing = await payload.find({
-      collection: 'offers',
-      where: { slug: { equals: offer.slug } },
-      limit: 1,
-    });
-    if (existing.docs[0]) {
-      continue;
-    }
-
-    const linkedProducts = offer.linkedProductSlugs
-      .map((slug) => productIdBySlug.get(slug))
-      .filter((id): id is number | string => Boolean(id));
-
-    await payload.create({
-      collection: 'offers',
-      data: {
-        title: offer.title,
-        slug: offer.slug,
-        subtitle: offer.subtitle,
-        badge: offer.badge,
-        desktopBanner: desktopOfferBannerId,
-        mobileBanner: mobileOfferBannerId,
-        startDate: offer.startDate,
-        endDate: offer.endDate,
-        linkedProducts,
-        ctaLabel: offer.ctaLabel,
-        ctaLink: offer.ctaHref,
-      },
-      context: { disableRevalidate: true },
-    });
+    await dbQuery(
+      `INSERT INTO portal_offers
+         (title, slug, subtitle, badge, desktop_banner, mobile_banner, start_date, end_date, linked_product_slugs_json, cta_label, cta_link)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
+       ON CONFLICT (slug) DO NOTHING`,
+      [
+        offer.title,
+        offer.slug,
+        offer.subtitle,
+        offer.badge,
+        offer.desktopBanner,
+        offer.mobileBanner,
+        offer.startDate,
+        offer.endDate,
+        JSON.stringify(offer.linkedProductSlugs),
+        offer.ctaLabel,
+        offer.ctaHref,
+      ],
+    );
   }
 
-  // 7. Seed Primary Showroom
-  const showroomsCount = await payload.count({ collection: 'showrooms' });
-  if (showroomsCount.totalDocs === 0) {
-    await payload.create({
-      collection: 'showrooms',
-      data: {
-        name: 'Mall of Decor — Nellikode Showroom',
-        address: content.contact.addressLine1,
-        phone: content.contact.phoneDisplay,
-        whatsappDigits: content.contact.whatsappDigits,
-        hours: content.contact.hoursValue,
-        mapLink: content.contact.mapUrl,
-        isPrimary: true,
-      },
-      context: { disableRevalidate: true },
-    });
+  // 6. Seed Primary Showroom
+  const showroomCount = await dbQuery<{ count: string }>(
+    'SELECT COUNT(*)::text AS count FROM portal_showrooms',
+  );
+  if (Number(showroomCount.rows[0]?.count ?? 0) === 0) {
+    await dbQuery(
+      `INSERT INTO portal_showrooms (name, address, phone, whatsapp_digits, hours, map_link, is_primary)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        'Mall of Decor — Nellikode Showroom',
+        content.contact.addressLine1,
+        content.contact.phoneDisplay,
+        content.contact.whatsappDigits,
+        content.contact.hoursValue,
+        content.contact.mapUrl,
+        true,
+      ],
+    );
   }
 
-  // 8. Seed SiteSettings Global
-  const siteSettings = await payload.findGlobal({ slug: 'site-settings' });
-  if (!Array.isArray(siteSettings.heroSlides) || siteSettings.heroSlides.length === 0) {
-    const heroSlides = content.hero.slides
-      .map((slide) => {
-        const mediaId = mediaIdByPublicPath.get(slide.desktopImage);
-        if (!mediaId) {
-          return null;
-        }
-        return {
-          eyebrow: slide.eyebrow,
-          title: slide.title,
-          subtitle: slide.subtitle,
-          ctaLabel: slide.ctaLabel,
-          ctaHref: slide.ctaHref,
-          secondaryCtaLabel: slide.secondaryCtaLabel,
-          secondaryCtaHref: slide.secondaryCtaHref,
-          image: mediaId,
-        };
-      })
-      .filter((item): item is NonNullable<typeof item> => item !== null);
+  // 7. Seed Site Settings
+  await dbQuery(
+    `INSERT INTO portal_site_settings (id, hero_slides_json, featured_title, featured_subtitle)
+     VALUES (1, $1::jsonb, $2, $3)
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      JSON.stringify(content.hero.slides),
+      content.home.featuredTitle,
+      content.home.featuredSubtitle,
+    ],
+  );
 
-    if (heroSlides.length > 0) {
-      await payload.updateGlobal({
-        slug: 'site-settings',
-        data: {
-          heroSlides,
-          featuredTitle: content.home.featuredTitle,
-          featuredSubtitle: content.home.featuredSubtitle,
-        },
-        context: { disableRevalidate: true },
-      });
-    }
-  }
-
-  console.log('Mall of Decor database seeding complete.');
+  console.log('Mall of Decor custom portal PostgreSQL seeding complete.');
 }

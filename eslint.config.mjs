@@ -10,7 +10,6 @@ const eslintConfig = [
   ...nextTypescript,
   {
     files: ['src/**/*.{js,jsx,ts,tsx}'],
-    ignores: ['src/app/(payload)/**'],
     rules: {
       'react/jsx-no-literals': [
         'error',

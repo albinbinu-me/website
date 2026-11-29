@@ -1,5 +1,3 @@
-import config from '@payload-config';
-import { getPayload } from 'payload';
 import { content, type HeroSlide, type SampleBrand } from '@/content/site';
 import {
   getActiveOffers as getSampleActiveOffers,
@@ -7,7 +5,9 @@ import {
   sampleProducts,
   type OfferItem,
   type ProductItem,
+  type ProductSpec,
 } from '@/data/sample-catalog';
+import { dbQuery } from '@/lib/db';
 
 export interface CmsCategory {
   name: string;
@@ -27,141 +27,45 @@ export interface CmsShowroom {
   mapLink: string;
 }
 
-function extractMediaUrl(mediaDoc: unknown, fallbackPath?: string | null): string {
-  if (mediaDoc && typeof mediaDoc === 'object' && 'url' in mediaDoc) {
-    const url = (mediaDoc as { url?: unknown }).url;
-    if (typeof url === 'string' && url.length > 0) {
-      return url;
-    }
-  }
-  return fallbackPath && fallbackPath.length > 0
-    ? fallbackPath
-    : '/images/placeholders/brand-placeholder.svg';
-}
-
-function extractMediaAlt(mediaDoc: unknown, fallbackAlt: string): string {
-  if (mediaDoc && typeof mediaDoc === 'object' && 'alt' in mediaDoc) {
-    const alt = (mediaDoc as { alt?: unknown }).alt;
-    if (typeof alt === 'string' && alt.length > 0) {
-      return alt;
-    }
-  }
-  return fallbackAlt;
-}
-
-function mapProductDoc(doc: Record<string, unknown>): ProductItem {
-  const categoryObj =
-    doc.category && typeof doc.category === 'object'
-      ? (doc.category as { slug?: string; name?: string })
-      : null;
-  const brandObj =
-    doc.brand && typeof doc.brand === 'object' ? (doc.brand as { name?: string }) : null;
-
-  const rawImages = Array.isArray(doc.images) ? doc.images : [];
-  const images = rawImages
-    .map((entry) => {
-      if (!entry || typeof entry !== 'object') {
-        return null;
-      }
-      const media = (entry as { image?: unknown }).image;
-      const url = extractMediaUrl(media);
-      const alt = extractMediaAlt(media, String(doc.name ?? content.brand.name));
-      return { url, alt };
-    })
-    .filter((img): img is { url: string; alt: string } => img !== null);
-
-  const rawSpecs = Array.isArray(doc.specs) ? doc.specs : [];
-  const specs = rawSpecs
-    .map((spec) => {
-      if (!spec || typeof spec !== 'object') {
-        return null;
-      }
-      const label = (spec as { label?: unknown }).label;
-      const value = (spec as { value?: unknown }).value;
-      if (typeof label !== 'string' || typeof value !== 'string') {
-        return null;
-      }
-      return { label, value };
-    })
-    .filter((item): item is { label: string; value: string } => item !== null);
-
-  return {
-    id: String(doc.id ?? ''),
-    name: String(doc.name ?? ''),
-    slug: String(doc.slug ?? ''),
-    categorySlug: categoryObj?.slug ?? 'clocks',
-    categoryName: categoryObj?.name ?? 'Decor',
-    brandName: brandObj?.name ?? content.brand.name,
-    images,
-    shortDescription: String(doc.shortDescription ?? ''),
-    description: String(doc.description ?? doc.shortDescription ?? ''),
-    specs,
-    price: typeof doc.price === 'number' ? doc.price : undefined,
-    mrp: typeof doc.mrp === 'number' ? doc.mrp : undefined,
-    featured: Boolean(doc.featured),
-    status: doc.status === 'sold_out' ? 'sold_out' : 'available',
-  };
-}
-
-function mapOfferDoc(doc: Record<string, unknown>): OfferItem {
-  const linked = Array.isArray(doc.linkedProducts) ? doc.linkedProducts : [];
-  const linkedProductSlugs = linked
-    .map((item) => {
-      if (item && typeof item === 'object' && 'slug' in item) {
-        return String((item as { slug: unknown }).slug ?? '');
-      }
-      return '';
-    })
-    .filter((slug) => slug.length > 0);
-
-  const desktopUrl = extractMediaUrl(
-    doc.desktopBanner,
-    '/images/placeholders/offer-banner-desktop.svg',
-  );
-  const mobileUrl = extractMediaUrl(
-    doc.mobileBanner,
-    '/images/placeholders/offer-banner-mobile.svg',
-  );
-
-  return {
-    id: String(doc.id ?? ''),
-    title: String(doc.title ?? ''),
-    slug: String(doc.slug ?? ''),
-    subtitle: String(doc.subtitle ?? ''),
-    badge: String(doc.badge ?? content.home.offersEyebrow),
-    desktopBanner: desktopUrl,
-    mobileBanner: mobileUrl,
-    bannerAlt: extractMediaAlt(doc.desktopBanner, String(doc.title ?? '')),
-    startDate: String(doc.startDate ?? ''),
-    endDate: String(doc.endDate ?? ''),
-    linkedProductSlugs,
-    ctaLabel: String(doc.ctaLabel ?? content.offersPage.viewOfferCta),
-    ctaHref: String(doc.ctaLink ?? `/offers/${String(doc.slug ?? '')}`),
-  };
+interface ProductRow {
+  id: number;
+  name: string;
+  slug: string;
+  category_slug: string;
+  brand_name: string;
+  images_json: Array<{ url: string; alt: string }>;
+  short_description: string;
+  description: string;
+  specs_json: ProductSpec[];
+  price: number | null;
+  mrp: number | null;
+  featured: boolean;
+  status: 'available' | 'sold_out';
 }
 
 export async function getCategoriesFromCms(): Promise<CmsCategory[]> {
   try {
-    const payload = await getPayload({ config });
-    const res = await payload.find({
-      collection: 'categories',
-      sort: 'order',
-      limit: 100,
-      depth: 1,
-    });
-    if (res.docs.length === 0) {
+    const res = await dbQuery<{
+      name: string;
+      slug: string;
+      description: string;
+      image_url: string;
+      sort_order: number;
+    }>(
+      'SELECT name, slug, description, image_url, sort_order FROM portal_categories ORDER BY sort_order ASC, id ASC',
+    );
+
+    if (res.rows.length === 0) {
       return [...content.categories];
     }
-    return res.docs.map((doc) => ({
-      name: String(doc.name),
-      slug: String(doc.slug),
-      description: String(doc.description ?? ''),
-      image: extractMediaUrl(
-        doc.image,
-        typeof doc.fallbackImagePath === 'string' ? doc.fallbackImagePath : null,
-      ),
-      imageAlt: extractMediaAlt(doc.image, String(doc.name)),
-      order: typeof doc.order === 'number' ? doc.order : 0,
+
+    return res.rows.map((row) => ({
+      name: row.name,
+      slug: row.slug,
+      description: row.description,
+      image: row.image_url || '/images/placeholders/brand-placeholder.svg',
+      imageAlt: row.name,
+      order: row.sort_order,
     }));
   } catch {
     return [...content.categories];
@@ -170,30 +74,47 @@ export async function getCategoriesFromCms(): Promise<CmsCategory[]> {
 
 export async function getBrandsFromCms(): Promise<SampleBrand[]> {
   try {
-    const payload = await getPayload({ config });
-    const res = await payload.find({
-      collection: 'brands',
-      sort: 'order',
-      limit: 100,
-      depth: 1,
-    });
-    if (res.docs.length === 0) {
+    const res = await dbQuery<{
+      name: string;
+      slug: string;
+      tagline: string;
+      image_url: string;
+    }>('SELECT name, slug, tagline, image_url FROM portal_brands ORDER BY sort_order ASC, id ASC');
+
+    if (res.rows.length === 0) {
       return [...content.brands];
     }
-    return res.docs.map((doc) => ({
-      name: String(doc.name),
-      slug: String(doc.slug),
-      tagline: String(doc.tagline ?? ''),
-      image: extractMediaUrl(
-        doc.image,
-        typeof doc.fallbackImagePath === 'string' ? doc.fallbackImagePath : null,
-      ),
-      imageAlt: extractMediaAlt(doc.image, String(doc.name)),
-      isPlaceholder: !doc.image,
+
+    return res.rows.map((row) => ({
+      name: row.name,
+      slug: row.slug,
+      tagline: row.tagline,
+      image: row.image_url || '/images/placeholders/brand-placeholder.svg',
+      imageAlt: row.name,
+      isPlaceholder: !row.image_url,
     }));
   } catch {
     return [...content.brands];
   }
+}
+
+function mapProductRow(row: ProductRow, categoryNames: Map<string, string>): ProductItem {
+  return {
+    id: String(row.id),
+    name: row.name,
+    slug: row.slug,
+    categorySlug: row.category_slug,
+    categoryName: categoryNames.get(row.category_slug) ?? row.category_slug,
+    brandName: row.brand_name || content.brand.name,
+    images: Array.isArray(row.images_json) ? row.images_json : [],
+    shortDescription: row.short_description,
+    description: row.description || row.short_description,
+    specs: Array.isArray(row.specs_json) ? row.specs_json : [],
+    price: typeof row.price === 'number' ? row.price : undefined,
+    mrp: typeof row.mrp === 'number' ? row.mrp : undefined,
+    featured: row.featured,
+    status: row.status === 'sold_out' ? 'sold_out' : 'available',
+  };
 }
 
 export async function getProductsFromCms(options?: {
@@ -202,17 +123,17 @@ export async function getProductsFromCms(options?: {
   featuredOnly?: boolean;
 }): Promise<ProductItem[]> {
   try {
-    const payload = await getPayload({ config });
-    const res = await payload.find({
-      collection: 'products',
-      limit: 500,
-      depth: 2,
-      sort: '-featured',
-    });
+    const [categories, productsRes] = await Promise.all([
+      getCategoriesFromCms(),
+      dbQuery<ProductRow>(
+        'SELECT id, name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products ORDER BY featured DESC, id DESC',
+      ),
+    ]);
 
+    const categoryNames = new Map(categories.map((cat) => [cat.slug, cat.name]));
     const source =
-      res.docs.length > 0
-        ? res.docs.map((doc) => mapProductDoc(doc as unknown as Record<string, unknown>))
+      productsRes.rows.length > 0
+        ? productsRes.rows.map((row) => mapProductRow(row, categoryNames))
         : sampleProducts;
 
     return source.filter((item) => {
@@ -257,15 +178,16 @@ export async function getProductsFromCms(options?: {
 
 export async function getProductBySlugFromCms(slug: string): Promise<ProductItem | null> {
   try {
-    const payload = await getPayload({ config });
-    const res = await payload.find({
-      collection: 'products',
-      where: { slug: { equals: slug } },
-      limit: 1,
-      depth: 2,
-    });
-    if (res.docs[0]) {
-      return mapProductDoc(res.docs[0] as unknown as Record<string, unknown>);
+    const [categories, res] = await Promise.all([
+      getCategoriesFromCms(),
+      dbQuery<ProductRow>(
+        'SELECT id, name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products WHERE slug = $1 LIMIT 1',
+        [slug],
+      ),
+    ]);
+    if (res.rows[0]) {
+      const categoryNames = new Map(categories.map((cat) => [cat.slug, cat.name]));
+      return mapProductRow(res.rows[0], categoryNames);
     }
   } catch {
     // Fallback to sample catalog
@@ -275,24 +197,49 @@ export async function getProductBySlugFromCms(slug: string): Promise<ProductItem
 
 export async function getActiveOffersFromCms(now: Date = new Date()): Promise<OfferItem[]> {
   try {
-    const payload = await getPayload({ config });
     const isoNow = now.toISOString();
-    const res = await payload.find({
-      collection: 'offers',
-      where: {
-        and: [
-          { startDate: { less_than_equal: isoNow } },
-          { endDate: { greater_than_equal: isoNow } },
-        ],
-      },
-      depth: 2,
-      limit: 50,
-    });
-    if (res.docs.length > 0) {
-      return res.docs.map((doc) => mapOfferDoc(doc as unknown as Record<string, unknown>));
+    const res = await dbQuery<{
+      id: number;
+      title: string;
+      slug: string;
+      subtitle: string;
+      badge: string;
+      desktop_banner: string;
+      mobile_banner: string;
+      start_date: Date | string;
+      end_date: Date | string;
+      linked_product_slugs_json: string[];
+      cta_label: string;
+      cta_link: string;
+    }>(
+      'SELECT id, title, slug, subtitle, badge, desktop_banner, mobile_banner, start_date, end_date, linked_product_slugs_json, cta_label, cta_link FROM portal_offers WHERE start_date <= $1 AND end_date >= $1 ORDER BY end_date ASC',
+      [isoNow],
+    );
+
+    if (res.rows.length > 0) {
+      return res.rows.map((row) => ({
+        id: String(row.id),
+        title: row.title,
+        slug: row.slug,
+        subtitle: row.subtitle,
+        badge: row.badge || content.home.offersEyebrow,
+        desktopBanner: row.desktop_banner || '/images/placeholders/offer-banner-desktop.svg',
+        mobileBanner: row.mobile_banner || '/images/placeholders/offer-banner-mobile.svg',
+        bannerAlt: row.title,
+        startDate: new Date(row.start_date).toISOString(),
+        endDate: new Date(row.end_date).toISOString(),
+        linkedProductSlugs: Array.isArray(row.linked_product_slugs_json)
+          ? row.linked_product_slugs_json
+          : [],
+        ctaLabel: row.cta_label || content.offersPage.viewOfferCta,
+        ctaHref: row.cta_link || `/offers/${row.slug}`,
+      }));
     }
-    const total = await payload.count({ collection: 'offers' });
-    if (total.totalDocs > 0) {
+
+    const totalRes = await dbQuery<{ count: string }>(
+      'SELECT COUNT(*)::text AS count FROM portal_offers',
+    );
+    if (Number(totalRes.rows[0]?.count ?? 0) > 0) {
       return [];
     }
   } catch {
@@ -317,26 +264,31 @@ export async function getOfferBySlugFromCms(slug: string): Promise<OfferItem | n
 
 export async function getShowroomFromCms(): Promise<CmsShowroom> {
   try {
-    const payload = await getPayload({ config });
-    const res = await payload.find({
-      collection: 'showrooms',
-      where: { isPrimary: { equals: true } },
-      limit: 1,
-    });
-    const doc = res.docs[0];
-    if (doc) {
+    const res = await dbQuery<{
+      name: string;
+      address: string;
+      phone: string;
+      whatsapp_digits: string;
+      hours: string;
+      map_link: string;
+    }>(
+      'SELECT name, address, phone, whatsapp_digits, hours, map_link FROM portal_showrooms WHERE is_primary = TRUE ORDER BY id ASC LIMIT 1',
+    );
+    const row = res.rows[0];
+    if (row) {
       return {
-        name: String(doc.name),
-        address: String(doc.address),
-        phone: String(doc.phone),
-        whatsappDigits: String(doc.whatsappDigits ?? content.contact.whatsappDigits),
-        hours: String(doc.hours),
-        mapLink: String(doc.mapLink),
+        name: row.name,
+        address: row.address,
+        phone: row.phone,
+        whatsappDigits: row.whatsapp_digits || content.contact.whatsappDigits,
+        hours: row.hours,
+        mapLink: row.map_link,
       };
     }
   } catch {
     // Fallback to content.contact
   }
+
   return {
     name: content.brand.name,
     address: content.contact.addressLine1,
@@ -349,28 +301,12 @@ export async function getShowroomFromCms(): Promise<CmsShowroom> {
 
 export async function getHeroSlidesFromCms(): Promise<HeroSlide[]> {
   try {
-    const payload = await getPayload({ config });
-    const settings = await payload.findGlobal({ slug: 'site-settings', depth: 1 });
-    const slides = Array.isArray(settings.heroSlides) ? settings.heroSlides : [];
-    if (slides.length > 0) {
-      return slides.map((slide, index) => {
-        const s = slide as unknown as Record<string, unknown>;
-        const imageUrl = extractMediaUrl(s.image, '/images/placeholders/hero-1.svg');
-        return {
-          id: String(s.id ?? `cms-slide-${index}`),
-          eyebrow: String(s.eyebrow ?? ''),
-          title: String(s.title ?? ''),
-          subtitle: String(s.subtitle ?? ''),
-          ctaLabel: String(s.ctaLabel ?? ''),
-          ctaHref: String(s.ctaHref ?? '/products'),
-          secondaryCtaLabel: String(s.secondaryCtaLabel ?? ''),
-          secondaryCtaHref: String(s.secondaryCtaHref ?? '/contact'),
-          desktopImage: imageUrl,
-          mobileImage: imageUrl,
-          imageAlt: extractMediaAlt(s.image, String(s.title ?? content.brand.name)),
-          isPlaceholder: false,
-        };
-      });
+    const res = await dbQuery<{ hero_slides_json: HeroSlide[] }>(
+      'SELECT hero_slides_json FROM portal_site_settings WHERE id = 1 LIMIT 1',
+    );
+    const slides = res.rows[0]?.hero_slides_json;
+    if (Array.isArray(slides) && slides.length > 0) {
+      return slides;
     }
   } catch {
     // Fallback to content.hero.slides

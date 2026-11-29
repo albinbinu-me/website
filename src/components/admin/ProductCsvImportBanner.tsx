@@ -1,10 +1,15 @@
 'use client';
 
 import { useState, type ChangeEvent } from 'react';
+import { Download, Upload } from 'lucide-react';
 import { content } from '@/content/site';
-import { SAMPLE_PRODUCT_CSV, type CsvImportSummary } from '@/lib/csv-import';
+import { SAMPLE_PRODUCT_CSV, type CsvImportSummary } from '@/lib/csv-template';
 
-export function ProductCsvImportBanner() {
+interface ProductCsvImportBannerProps {
+  onImported?: () => void;
+}
+
+export function ProductCsvImportBanner({ onImported }: ProductCsvImportBannerProps) {
   const [isImporting, setIsImporting] = useState(false);
   const [result, setResult] = useState<CsvImportSummary | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -45,7 +50,9 @@ export function ProductCsvImportBanner() {
         setErrorMessage(data.error || content.adminCsvImport.errorPrefix);
       } else {
         setResult(data);
-        window.location.reload();
+        if (onImported) {
+          onImported();
+        }
       }
     } catch {
       setErrorMessage(content.adminCsvImport.errorPrefix);
@@ -63,60 +70,25 @@ export function ProductCsvImportBanner() {
     : null;
 
   return (
-    <div
-      style={{
-        marginBottom: '1.25rem',
-        padding: '1rem 1.25rem',
-        borderRadius: '10px',
-        border: '1px solid var(--theme-elevation-150)',
-        backgroundColor: 'var(--theme-elevation-50)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '1rem',
-        }}
-      >
+    <div className="rounded-2xl border border-[#e8e8ed] bg-white p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <strong style={{ display: 'block', fontSize: '0.95rem' }}>
-            {content.adminCsvImport.heading}
-          </strong>
-          <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', opacity: 0.8 }}>
-            {content.adminCsvImport.description}
-          </p>
+          <h3 className="text-sm font-semibold text-[#1d1d1f]">{content.adminCsvImport.heading}</h3>
+          <p className="mt-1 text-xs text-[#6e6e73]">{content.adminCsvImport.description}</p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            style={{
-              padding: '0.45rem 0.9rem',
-              borderRadius: '6px',
-              border: '1px solid var(--theme-elevation-300)',
-              backgroundColor: 'transparent',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
-            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-4 text-xs font-semibold text-[#1d1d1f] transition-colors hover:bg-[#e8e8ed]"
           >
-            {content.adminCsvImport.downloadTemplateLabel}
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{content.adminCsvImport.downloadTemplateLabel}</span>
           </button>
 
-          <label
-            style={{
-              padding: '0.45rem 0.9rem',
-              borderRadius: '6px',
-              backgroundColor: 'var(--theme-text)',
-              color: 'var(--theme-bg)',
-              cursor: isImporting ? 'wait' : 'pointer',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-            }}
-          >
+          <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#333336]">
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {isImporting
                 ? content.adminCsvImport.importingLabel
@@ -127,17 +99,17 @@ export function ProductCsvImportBanner() {
               accept=".csv,text/csv"
               disabled={isImporting}
               onChange={handleFileUpload}
-              style={{ display: 'none' }}
+              className="hidden"
             />
           </label>
         </div>
       </div>
 
       {summaryText && result ? (
-        <div style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
-          <span>{summaryText}</span>
+        <div className="mt-3 rounded-xl bg-[#f5f5f7] p-3 text-xs text-[#1d1d1f]">
+          <p className="font-semibold text-[#15803d]">{summaryText}</p>
           {result.errors.length > 0 ? (
-            <ul style={{ marginTop: '0.4rem', paddingLeft: '1.2rem' }}>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-red-600">
               {result.errors.map((err) => {
                 const lineText = `${content.adminCsvImport.rowPrefix} ${err.row}: ${err.message}`;
                 return <li key={`${err.row}-${err.message}`}>{lineText}</li>;
@@ -148,9 +120,7 @@ export function ProductCsvImportBanner() {
       ) : null}
 
       {formattedError ? (
-        <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'var(--theme-error-500)' }}>
-          {formattedError}
-        </p>
+        <p className="mt-3 text-xs font-medium text-red-600">{formattedError}</p>
       ) : null}
     </div>
   );
