@@ -1,6 +1,16 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
-  <rect width="100%" height="100%" fill="#f5f5f7"/>
-  <rect x="16" y="16" width="1168" height="768" rx="16" fill="none" stroke="#d2d2d7" stroke-width="2" stroke-dasharray="8 8"/>
-  <text x="600" y="390" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" fill="#1d1d1f">SHOWROOM EXTERIOR (PLACEHOLDER)</text>
-  <text x="600" y="420" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" fill="#6e6e73">Replace with Nellikode storefront photo (1200x800)</text>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f5f5f7"/>
+      <stop offset="100%" stop-color="#e9e6df"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <rect x="180" y="160" width="840" height="480" rx="28" fill="#111113"/>
+  <rect x="230" y="290" width="740" height="350" rx="16" fill="#ffffff" fill-opacity="0.92"/>
+  <rect x="260" y="320" width="210" height="290" rx="10" fill="#f5f5f7"/>
+  <rect x="495" y="320" width="210" height="290" rx="10" fill="#fbf8f1"/>
+  <rect x="730" y="320" width="210" height="290" rx="10" fill="#f5f5f7"/>
+  <text x="600" y="242" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="38" font-weight="700" fill="#f5c518" letter-spacing="4">MALL OF DECOR</text>
+  <text x="600" y="710" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="22" font-weight="500" fill="#6e6e73">Nellikode Showroom • Kozhikode, Kerala</text>
 </svg>

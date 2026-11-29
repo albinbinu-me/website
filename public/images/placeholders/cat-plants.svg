@@ -1,6 +1,14 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
-  <rect width="100%" height="100%" fill="#f5f5f7"/>
-  <rect x="16" y="16" width="568" height="568" rx="16" fill="none" stroke="#d2d2d7" stroke-width="2" stroke-dasharray="8 8"/>
-  <text x="300" y="290" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" fill="#1d1d1f">CATEGORY: PLANTS</text>
-  <text x="300" y="320" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" fill="#6e6e73">Placeholder thumbnail (600x600)</text>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f3f8f3"/>
+      <stop offset="100%" stop-color="#dfece0"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#g)"/>
+  <circle cx="300" cy="270" r="150" fill="#ffffff" fill-opacity="0.72"/>
+  <g stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M255 315h90l-14 55h-62z"/><path d="M300 315v-95M300 265c-40-10-55-45-35-65 25 10 35 35 35 65zM300 245c40-10 55-45 35-65-25 10-35 35-35 65z"/>
+  </g>
+  <text x="300" y="495" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="24" font-weight="600" fill="#1d1d1f" letter-spacing="0.5">Indoor Plants</text>
 </svg>

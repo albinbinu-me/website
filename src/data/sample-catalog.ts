@@ -290,7 +290,7 @@ export const sampleProducts: ProductItem[] = [
   },
   {
     id: 'prod-grass-turf',
-    name: 'Premium Natural-Look Artificial Grass Turf',
+    name: 'Premium Natural-Look Artificial Grass Turf (35mm)',
     slug: 'premium-natural-look-artificial-grass-turf',
     categorySlug: 'grass',
     categoryName: 'Grass',
@@ -314,12 +314,39 @@ export const sampleProducts: ProductItem[] = [
     description:
       'Transform balconies, sit-outs, terraces, and indoor play zones with plush UV-stabilized artificial turf. Cut-to-size showroom orders available in multiple pile heights.',
     specs: [
-      { label: 'Blade Tone', value: 'Multi-Tone Natural Olive & Emerald' },
-      { label: 'Backing', value: 'Reinforced Weather-Resistant Latex' },
+      { label: 'Pile Height', value: '35mm Dual-Tone Soft Yarn' },
+      { label: 'Backing', value: 'Reinforced Drainage Latex' },
       { label: 'Use Case', value: 'Balcony / Terrace / Wall / Lawn' },
       { label: 'Sizing', value: 'Custom Roll Cut Available In-Store' },
     ],
     featured: true,
+    status: 'available',
+  },
+  {
+    id: 'prod-grass-vertical-panel',
+    name: 'Vertical Green Wall Foliage Mat (60×40 cm)',
+    slug: 'vertical-green-wall-foliage-mat',
+    categorySlug: 'grass',
+    categoryName: 'Grass',
+    brandName: 'GreenScape Turf',
+    images: [
+      {
+        url: '/images/products/grass-turf-top.jpg',
+        alt: 'Dense artificial vertical green wall turf mat texture',
+      },
+    ],
+    shortDescription:
+      'Interlocking UV-protected artificial leaf & grass wall tiles for balconies and TV backdrops.',
+    description:
+      'Easy clip-together green wall mats suited for apartment balconies, compound walls, cafe corners, and staircase feature walls with zero watering required.',
+    specs: [
+      { label: 'Panel Size', value: '60 cm × 40 cm Interlocking Grid' },
+      { label: 'Weather Rating', value: 'UV-Stabilized Outdoor & Indoor' },
+      { label: 'Mounting', value: 'Cable Ties / Wall Screws' },
+    ],
+    price: 590,
+    mrp: 750,
+    featured: false,
     status: 'available',
   },
   {
@@ -350,6 +377,372 @@ export const sampleProducts: ProductItem[] = [
     featured: true,
     status: 'available',
   },
+  {
+    id: 'prod-vase-ivory-floor',
+    name: 'Tall Fluted Ivory & Brass Floor Vase',
+    slug: 'tall-fluted-ivory-brass-floor-vase',
+    categorySlug: 'vases',
+    categoryName: 'Vases',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/products/vase-grey-gold.jpg',
+        alt: 'Ceramic decorative vase displayed at Mall of Decor',
+      },
+    ],
+    shortDescription:
+      'Elevated living-room corner floor vase ideal for tall pampas grass and palm stems.',
+    description:
+      'Designed for contemporary foyers and sofa corners, adding vertical height without cluttering floor space.',
+    specs: [
+      { label: 'Material', value: 'Glazed Ceramic' },
+      { label: 'Placement', value: 'Living Corner / Foyer' },
+      { label: 'Height Class', value: 'Tall Floor Accent' },
+    ],
+    price: 2650,
+    mrp: 3100,
+    featured: false,
+    status: 'available',
+  },
+  {
+    id: 'prod-metal-ginkgo-wall',
+    name: 'Botanical Ginkgo Gold Metal Wall Sculpture',
+    slug: 'botanical-ginkgo-gold-metal-wall-sculpture',
+    categorySlug: 'metal-decor',
+    categoryName: 'Metal Decor',
+    brandName: 'Artisan Metalworks',
+    images: [
+      {
+        url: '/images/placeholders/cat-metal-decor.svg',
+        alt: 'Botanical gold metal wall decor sculpture',
+      },
+    ],
+    shortDescription:
+      'Hand-forged layered gold & champagne metal leaf wall art for sofa and headboard walls.',
+    description:
+      'Lightweight powder-coated wrought iron wall panel with 3D leaf layering and concealed keyhole hooks for clean flush wall mounting.',
+    specs: [
+      { label: 'Material', value: 'Powder-Coated Wrought Iron' },
+      { label: 'Finish', value: 'Antique Champagne Gold' },
+      { label: 'Mounting', value: 'Ready-to-Hang Keyhole Hooks' },
+    ],
+    price: 4250,
+    mrp: 5200,
+    featured: true,
+    status: 'available',
+  },
+  {
+    id: 'prod-metal-sunburst',
+    name: 'Geometric Sunburst Iron Wall Medallion',
+    slug: 'geometric-sunburst-iron-wall-medallion',
+    categorySlug: 'metal-decor',
+    categoryName: 'Metal Decor',
+    brandName: 'Artisan Metalworks',
+    images: [
+      {
+        url: '/images/placeholders/cat-metal-decor.svg',
+        alt: 'Geometric sunburst iron wall decor medallion',
+      },
+    ],
+    shortDescription:
+      'Radiating matte-black and brushed-gold wall centerpiece for modern dining walls.',
+    description:
+      'Crisp geometric spokes bring architectural symmetry to plain plaster walls, corridors, and home office backdrops.',
+    specs: [
+      { label: 'Material', value: 'Formed Steel Frame' },
+      { label: 'Finish', value: 'Matte Black & Brushed Brass' },
+    ],
+    price: 2890,
+    mrp: 3490,
+    featured: false,
+    status: 'available',
+  },
+  {
+    id: 'prod-islamic-ayatul-kursi',
+    name: 'Ayatul Kursi Laser-Cut Metal Calligraphy Art',
+    slug: 'ayatul-kursi-laser-cut-metal-calligraphy',
+    categorySlug: 'islamic-decor',
+    categoryName: 'Islamic Decor',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-islamic-decor.svg',
+        alt: 'Ayatul Kursi Islamic calligraphy metal wall art',
+      },
+    ],
+    shortDescription:
+      'Precision laser-cut steel Ayatul Kursi wall piece with floating 1.5 cm shadow spacers.',
+    description:
+      'Finished in rust-resistant electrostatic matte black or champagne gold, creating an elegant 3D wall shadow under warm downlights.',
+    specs: [
+      { label: 'Material', value: '2mm Laser-Cut Mild Steel' },
+      { label: 'Finish', value: 'Matte Black / Champagne Gold' },
+      { label: 'Mounting', value: 'Stand-Off Shadow Spacers Included' },
+    ],
+    price: 3490,
+    mrp: 4200,
+    featured: true,
+    status: 'available',
+  },
+  {
+    id: 'prod-islamic-kufic-triptych',
+    name: 'Framed Kufic Calligraphy 3-Piece Wall Set',
+    slug: 'framed-kufic-calligraphy-3-piece-wall-set',
+    categorySlug: 'islamic-decor',
+    categoryName: 'Islamic Decor',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-islamic-decor.svg',
+        alt: 'Framed Kufic Islamic calligraphy wall art set',
+      },
+    ],
+    shortDescription:
+      'Minimalist SubhanAllah, Alhamdulillah & AllahuAkbar framed prints on textured cotton board.',
+    description:
+      'Clean matte-black wooden gallery frames paired with archival print quality for calm living rooms and prayer corners.',
+    specs: [
+      { label: 'Set Count', value: '3 Matching Framed Panels' },
+      { label: 'Frame', value: 'Matte Black Engineered Wood' },
+    ],
+    price: 2450,
+    mrp: 2990,
+    featured: false,
+    status: 'available',
+  },
+  {
+    id: 'prod-painting-coastal-triptych',
+    name: 'Minimalist Gold-Foil Abstract Framed Painting',
+    slug: 'minimalist-gold-foil-abstract-framed-painting',
+    categorySlug: 'paintings',
+    categoryName: 'Paintings',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-paintings.svg',
+        alt: 'Framed minimalist abstract gold-foil canvas painting',
+      },
+    ],
+    shortDescription:
+      'Large-format textured neutral canvas accented with subtle metallic gold leaf strokes.',
+    description:
+      'Neutral stone, ivory, and warm gold tones blend effortlessly with both white minimalist interiors and traditional Kerala teak furniture.',
+    specs: [
+      { label: 'Medium', value: 'Textured Print & Metallic Foil on Canvas' },
+      { label: 'Frame', value: 'Slim Floating Brass-Tone Frame' },
+    ],
+    price: 2950,
+    mrp: 3600,
+    featured: true,
+    status: 'available',
+  },
+  {
+    id: 'prod-plant-fiddle-fig',
+    name: 'Artificial Fiddle Leaf Fig Tree with Planter (4 ft)',
+    slug: 'artificial-fiddle-leaf-fig-tree-4ft',
+    categorySlug: 'plants',
+    categoryName: 'Plants',
+    brandName: 'GreenScape Turf',
+    images: [
+      {
+        url: '/images/placeholders/cat-plants.svg',
+        alt: 'Artificial fiddle leaf fig indoor tree in planter',
+      },
+    ],
+    shortDescription:
+      'Lifelike broad-leaf indoor fig tree with natural-look trunk and weighted starter pot.',
+    description:
+      'Brings instant indoor greenery to low-light corners, hallways, and offices with zero shedding or maintenance.',
+    specs: [
+      { label: 'Height', value: 'Approx. 4 Feet (120 cm)' },
+      { label: 'Foliage', value: 'Bendable Wire Stems & Matte Leaves' },
+    ],
+    price: 2390,
+    mrp: 2890,
+    featured: false,
+    status: 'available',
+  },
+  {
+    id: 'prod-wallpaper-linen-pvc',
+    name: 'Washable Linen-Texture PVC Wallpaper Roll (57 sq ft)',
+    slug: 'washable-linen-texture-pvc-wallpaper-roll',
+    categorySlug: 'wallpaper',
+    categoryName: 'Wallpaper',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-wallpaper.svg',
+        alt: 'Washable textured linen PVC wallpaper roll',
+      },
+    ],
+    shortDescription:
+      'Moisture-resistant subtle woven linen wallpaper roll ideal for bedrooms and TV feature walls.',
+    description:
+      'Durable wipe-clean PVC surface suited for Kerala humidity. Visit Nellikode to browse over 200 physical wallpaper swatch books.',
+    specs: [
+      { label: 'Roll Coverage', value: 'Approx. 57 sq. ft. (0.53m × 10m)' },
+      { label: 'Material', value: 'Non-Woven Backed Textured PVC' },
+      { label: 'Maintenance', value: 'Damp Cloth Wipeable' },
+    ],
+    price: 1450,
+    mrp: 1850,
+    featured: true,
+    status: 'available',
+  },
+  {
+    id: 'prod-mirror-brass-round',
+    name: 'Brushed Brass Round Wall Mirror (24 inch)',
+    slug: 'brushed-brass-round-wall-mirror-24in',
+    categorySlug: 'mirrors',
+    categoryName: 'Mirrors',
+    brandName: 'Artisan Metalworks',
+    images: [
+      {
+        url: '/images/placeholders/cat-mirrors.svg',
+        alt: 'Round brushed brass metal framed wall mirror',
+      },
+    ],
+    shortDescription:
+      'Distortion-free 5mm HD mirror glass framed in sleek brushed brass aluminum alloy.',
+    description:
+      'Elevates washbasin counters, entryways, and dressing consoles with slim Apple-clean metal bezel proportions.',
+    specs: [
+      { label: 'Diameter', value: '24 Inches (60 cm)' },
+      { label: 'Glass', value: '5mm Copper-Free HD Mirror' },
+      { label: 'Frame', value: 'Rust-Proof Brushed Brass Aluminum' },
+    ],
+    price: 3250,
+    mrp: 3990,
+    featured: true,
+    status: 'available',
+  },
+  {
+    id: 'prod-mirror-led-backlit',
+    name: 'Warm-White LED Backlit Pebble Vanity Mirror',
+    slug: 'warm-white-led-backlit-pebble-mirror',
+    categorySlug: 'mirrors',
+    categoryName: 'Mirrors',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-mirrors.svg',
+        alt: 'LED backlit designer vanity and foyer wall mirror',
+      },
+    ],
+    shortDescription:
+      'Touch-sensor 3-tone LED illuminated designer mirror for wash areas and dressing spaces.',
+    description:
+      'Switch smoothly between warm, neutral, and cool daylight tones with integrated touch dimmer.',
+    specs: [
+      { label: 'Lighting', value: '3000K / 4000K / 6000K Touch Sensor' },
+      { label: 'Power', value: '220V AC Direct Concealed Driver' },
+    ],
+    featured: false,
+    status: 'available',
+  },
+  {
+    id: 'prod-pots-fluted-set',
+    name: 'Fluted Matte Fiberstone Planter Pots (Set of 3)',
+    slug: 'fluted-matte-fiberstone-planter-pots-set',
+    categorySlug: 'pots',
+    categoryName: 'Pots',
+    brandName: 'GreenScape Turf',
+    images: [
+      {
+        url: '/images/placeholders/cat-pots.svg',
+        alt: 'Fluted matte stone-finish balcony and indoor planter pots',
+      },
+    ],
+    shortDescription:
+      'Lightweight weather-resistant vertical-ribbed pots in warm alabaster and charcoal.',
+    description:
+      'Designed for living room corners, balconies, and covered sit-outs — durable fiberstone finish without heavy concrete weight.',
+    specs: [
+      { label: 'Set Sizes', value: 'Small, Medium & Tall Nesting Trio' },
+      { label: 'Material', value: 'Reinforced Fiber-Resin Composite' },
+    ],
+    price: 2150,
+    mrp: 2600,
+    featured: false,
+    status: 'available',
+  },
+  {
+    id: 'prod-flowers-eucalyptus-bouquet',
+    name: 'Velvet Rose & Silver Eucalyptus Table Bouquet',
+    slug: 'velvet-rose-silver-eucalyptus-bouquet',
+    categorySlug: 'flowers',
+    categoryName: 'Flowers',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-flowers.svg',
+        alt: 'Artificial velvet rose and eucalyptus floral arrangement',
+      },
+    ],
+    shortDescription:
+      'Ready-to-style soft-touch floral stem bundle curated for ceramic and glass vases.',
+    description:
+      'Naturalistic petal veining and muted sage leaves bring lasting freshness to coffee tables and dining centerpieces.',
+    specs: [
+      { label: 'Stems Included', value: '9 Layered Silk & Soft-Touch Stems' },
+      { label: 'Ideal Vase Height', value: '20 – 30 cm' },
+    ],
+    price: 890,
+    mrp: 1150,
+    featured: false,
+    status: 'available',
+  },
+  {
+    id: 'prod-fountain-tiered-slate',
+    name: 'Tiered Slate Indoor Tabletop Water Fountain (LED)',
+    slug: 'tiered-slate-indoor-tabletop-water-fountain',
+    categorySlug: 'fountains',
+    categoryName: 'Fountains',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-fountains.svg',
+        alt: 'Tiered slate tabletop indoor water fountain with warm LED light',
+      },
+    ],
+    shortDescription:
+      'Whisper-quiet recirculating rockery cascade fountain with warm ambient LED glow.',
+    description:
+      'Creates soothing water sound for living rooms, foyers, and work desks. Includes submersible quiet pump and natural river pebbles.',
+    specs: [
+      { label: 'Pump', value: 'Low-Noise Submersible Recirculating Pump' },
+      { label: 'Lighting', value: 'Warm Ambient Underwater LED' },
+      { label: 'Placement', value: 'Console / Coffee Table / Foyer' },
+    ],
+    price: 2790,
+    mrp: 3450,
+    featured: true,
+    status: 'available',
+  },
+  {
+    id: 'prod-fountain-buddha-cascade',
+    name: 'Cascading Buddha Serenity Floor Water Fountain',
+    slug: 'cascading-buddha-serenity-floor-fountain',
+    categorySlug: 'fountains',
+    categoryName: 'Fountains',
+    brandName: 'Serene Studio',
+    images: [
+      {
+        url: '/images/placeholders/cat-fountains.svg',
+        alt: 'Cascading Buddha serenity indoor water fountain',
+      },
+    ],
+    shortDescription:
+      'Statement lotus-bowl water fountain pairing a meditating Buddha with warm LED ripples.',
+    description:
+      'Built from weather-safe fiber polyresin for sheltered verandas, double-height foyers, and tranquil living room corners.',
+    specs: [
+      { label: 'Material', value: 'Weather-Safe Fiber Polyresin' },
+      { label: 'Power', value: 'Standard 220V Plug-and-Play Pump' },
+    ],
+    featured: false,
+    status: 'available',
+  },
 ];
 
 export const sampleOffers: OfferItem[] = [
@@ -360,9 +753,9 @@ export const sampleOffers: OfferItem[] = [
     subtitle:
       'Pair any Solar Quartz wall clock with a handcrafted vase or Buddha idol for special in-store bundle savings.',
     badge: 'Showroom Exclusive',
-    desktopBanner: '/images/placeholders/offer-banner-desktop.svg',
-    mobileBanner: '/images/placeholders/offer-banner-mobile.svg',
-    bannerAlt: 'Living room styling bundle offer banner',
+    desktopBanner: '/images/products/clock-solar-leaf.jpg',
+    mobileBanner: '/images/products/clock-solar-leaf.jpg',
+    bannerAlt: 'Living room styling bundle featuring Solar Quartz wall clock',
     startDate: '2026-01-01T00:00:00.000Z',
     endDate: '2027-03-31T23:59:59.000Z',
     linkedProductSlugs: [
@@ -381,13 +774,15 @@ export const sampleOffers: OfferItem[] = [
     subtitle:
       'Special per-sq-ft pricing at Nellikode on artificial grass turf rolls plus matching planter pots and outdoor accents.',
     badge: 'Seasonal Deal',
-    desktopBanner: '/images/placeholders/offer-banner-desktop.svg',
-    mobileBanner: '/images/placeholders/offer-banner-mobile.svg',
-    bannerAlt: 'Balcony and terrace artificial turf offer banner',
+    desktopBanner: '/images/products/grass-turf-closeup.jpg',
+    mobileBanner: '/images/products/grass-turf-closeup.jpg',
+    bannerAlt: 'Balcony and terrace artificial grass turf offer banner',
     startDate: '2026-01-01T00:00:00.000Z',
     endDate: '2027-06-30T23:59:59.000Z',
     linkedProductSlugs: [
       'premium-natural-look-artificial-grass-turf',
+      'vertical-green-wall-foliage-mat',
+      'fluted-matte-fiberstone-planter-pots-set',
       'handcrafted-metal-vintage-jeep-curio',
     ],
     ctaLabel: 'View Turf Offer',

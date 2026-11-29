@@ -27,12 +27,14 @@ export async function seedDatabase() {
     );
   }
 
-  // 2. Seed Categories (14)
+  // 2. Seed/Sync Categories (14)
   for (const cat of content.categories) {
     await dbQuery(
       `INSERT INTO portal_categories (name, slug, description, image_url, sort_order)
        VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (slug) DO NOTHING`,
+       ON CONFLICT (slug) DO UPDATE
+       SET image_url = CASE WHEN portal_categories.image_url LIKE '/images/placeholders/%' THEN EXCLUDED.image_url ELSE portal_categories.image_url END,
+           description = CASE WHEN portal_categories.description = '' THEN EXCLUDED.description ELSE portal_categories.description END`,
       [cat.name, cat.slug, cat.description, cat.image, cat.order],
     );
   }
@@ -51,7 +53,7 @@ export async function seedDatabase() {
     );
   }
 
-  // 4. Seed Products (11)
+  // 4. Seed Products (26 curated home decor & home improvement products)
   for (const prod of sampleProducts) {
     await dbQuery(
       `INSERT INTO portal_products
@@ -75,13 +77,16 @@ export async function seedDatabase() {
     );
   }
 
-  // 5. Seed Offers (2 active + 1 expired)
+  // 5. Seed/Refresh sample Offer banners (replace old placeholder banners with real product banners)
   for (const offer of sampleOffers) {
     await dbQuery(
       `INSERT INTO portal_offers
          (title, slug, subtitle, badge, desktop_banner, mobile_banner, start_date, end_date, linked_product_slugs_json, cta_label, cta_link)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
-       ON CONFLICT (slug) DO NOTHING`,
+       ON CONFLICT (slug) DO UPDATE
+       SET desktop_banner = CASE WHEN portal_offers.desktop_banner LIKE '/images/placeholders/%' THEN EXCLUDED.desktop_banner ELSE portal_offers.desktop_banner END,
+           mobile_banner = CASE WHEN portal_offers.mobile_banner LIKE '/images/placeholders/%' THEN EXCLUDED.mobile_banner ELSE portal_offers.mobile_banner END,
+           linked_product_slugs_json = EXCLUDED.linked_product_slugs_json`,
       [
         offer.title,
         offer.slug,
@@ -98,7 +103,7 @@ export async function seedDatabase() {
     );
   }
 
-  // 6. Seed Primary Showroom
+  // 6. Seed/Clean Primary Showroom placeholder text
   const showroomCount = await dbQuery<{ count: string }>(
     'SELECT COUNT(*)::text AS count FROM portal_showrooms',
   );
@@ -115,6 +120,14 @@ export async function seedDatabase() {
         content.contact.mapUrl,
         true,
       ],
+    );
+  } else {
+    await dbQuery(
+      `UPDATE portal_showrooms
+       SET address = CASE WHEN address LIKE '%PLACEHOLDER%' THEN $1 ELSE address END,
+           phone = CASE WHEN phone LIKE '%PLACEHOLDER%' THEN $2 ELSE phone END,
+           hours = CASE WHEN hours LIKE '%PLACEHOLDER%' THEN $3 ELSE hours END`,
+      [content.contact.addressLine1, content.contact.phoneDisplay, content.contact.hoursValue],
     );
   }
 

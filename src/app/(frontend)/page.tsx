@@ -3,6 +3,7 @@ import { CategorySection } from '@/components/home/CategorySection';
 import { FeaturedProductsSection } from '@/components/home/FeaturedProductsSection';
 import { HeroSlider } from '@/components/home/HeroSlider';
 import { OffersSection } from '@/components/home/OffersSection';
+import { ShopHighlightsStrip } from '@/components/home/ShopHighlightsStrip';
 import { ShowroomSection } from '@/components/home/ShowroomSection';
 import {
   getActiveOffersFromCms,
@@ -20,7 +21,7 @@ export default async function HomePage() {
     getHeroSlidesFromCms(),
     getCategoriesFromCms(),
     getActiveOffersFromCms(),
-    getProductsFromCms({ featuredOnly: true }),
+    getProductsFromCms(),
     getShowroomFromCms(),
     getBrandsFromCms(),
   ]);
@@ -28,6 +29,7 @@ export default async function HomePage() {
   return (
     <>
       <HeroSlider slides={slides} />
+      <ShopHighlightsStrip />
       <CategorySection categories={categories} />
       <OffersSection offers={offers} />
       <FeaturedProductsSection products={products} />

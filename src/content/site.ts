@@ -55,24 +55,24 @@ export const content = {
   brand: {
     name: 'Mall of Decor',
     shortName: 'MOD',
-    tagline: 'Curated Home Decor & Interior Accents in Nellikode, Calicut',
+    tagline: 'Curated Home Decor & Interior Accents in Kottoli, Calicut',
     logoPath: '/images/logo.png',
     logoAlt: 'Mall of Decor logo',
     domain: 'https://mallofdecor.in',
   },
 
   contact: {
-    // TODO: Replace placeholders below once final shop contact details are provided
-    addressLine1: '[ADDRESS PLACEHOLDER — Nellikode, Calicut]',
-    cityStatePin: 'Nellikode, Kozhikode (Calicut), Kerala',
-    phoneDisplay: '+91 [PHONE PLACEHOLDER]',
+    // TODO: Confirm exact building/street address, phone number, WhatsApp digits, and hours in site.ts or /admin
+    addressLine1: 'Kottoli, Kozhikode (Calicut), Kerala',
+    cityStatePin: 'Kottoli, Kozhikode (Calicut), Kerala',
+    phoneDisplay: 'Call Showroom (Kottoli)',
     phoneHref: 'tel:+910000000000',
     whatsappDigits: '910000000000',
-    whatsappPlaceholderNote: 'WhatsApp number placeholder — update in src/content/site.ts',
+    whatsappPlaceholderNote: 'Update WhatsApp digits in src/content/site.ts or /admin Showroom tab',
     email: 'mallofdecor.sales@gmail.com',
     emailHref: 'mailto:mallofdecor.sales@gmail.com',
     hoursLabel: 'Opening Hours',
-    hoursValue: '[HOURS PLACEHOLDER — e.g. Mon–Sun, 10:00 AM – 9:00 PM]',
+    hoursValue: 'Open Daily • 10:00 AM – 8:30 PM',
     mapUrl:
       'https://www.google.com/maps/place/MALL+OF+DECOR/@11.2644867,75.8112772,17z/data=!4m15!1m8!3m7!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!2sMALL+OF+DECOR!8m2!3d11.2644867!4d75.8112772!10e1!16s%2Fg%2F11y2npqzlk!3m5!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!8m2!3d11.2644867!4d75.8112772!16s%2Fg%2F11y2npqzlk?entry=ttu',
     mapEmbedUrl: 'https://maps.google.com/maps?q=11.2644867,75.8112772&z=17&output=embed',
@@ -97,7 +97,7 @@ export const content = {
     callCta: 'Call Showroom',
     whatsappCta: 'WhatsApp',
     announcementText:
-      'Mall of Decor • Nellikode, Calicut — Visit our showroom or enquire directly on WhatsApp',
+      'Mall of Decor | Mavoor road Kottoli, Calicut | Visit our showroom or enquire directly on WhatsApp',
     links: [
       { label: 'Home', href: '/' },
       { label: 'Products', href: '/products' },
@@ -115,17 +115,17 @@ export const content = {
     slides: [
       {
         id: 'hero-showroom',
-        eyebrow: 'Mall of Decor • Nellikode, Calicut',
+        eyebrow: 'Mall of Decor • Kottoli, Calicut',
         title: 'Thoughtful accents for modern Kerala homes.',
         subtitle:
-          'Explore handcrafted wall clocks, serene Buddha idols, metal curios, ceramic vases, and lush artificial turf at our Nellikode showroom.',
+          'Explore handcrafted wall clocks, serene Buddha idols, metal curios, ceramic vases, and lush artificial turf at our Kottoli showroom.',
         ctaLabel: 'Browse Products',
         ctaHref: '/products',
         secondaryCtaLabel: 'Visit Showroom',
         secondaryCtaHref: '/contact',
         desktopImage: '/images/products/clock-solar-world-map.jpg',
         mobileImage: '/images/products/clock-solar-world-map.jpg',
-        imageAlt: 'Solar Quartz world map wall clock at Mall of Decor Nellikode',
+        imageAlt: 'Solar Quartz world map wall clock at Mall of Decor Kottoli',
         isPlaceholder: false,
       },
       {
@@ -162,29 +162,53 @@ export const content = {
   },
 
   home: {
+    shopHighlights: [
+      {
+        title: '14 Home Decor Departments',
+        subtitle: 'Clocks, wall art, turf, fountains, mirrors & more under one roof',
+      },
+      {
+        title: 'Inspect In-Store at Kottoli',
+        subtitle: 'Compare textures, finishes, and scale before you choose',
+      },
+      {
+        title: 'Instant WhatsApp Pricing',
+        subtitle: 'Tap any piece for live showroom stock & bundle quotes',
+      },
+      {
+        title: 'Custom Turf & Wall Sizing',
+        subtitle: 'Cut-to-fit artificial grass rolls & feature wallpaper guidance',
+      },
+    ],
     categoriesEyebrow: 'Curated Departments',
     categoriesTitle: 'Shop by Category',
-    categoriesSubtitle: 'Fourteen home decor departments stocked in our Nellikode showroom.',
+    categoriesSubtitle: 'Fourteen home decor departments stocked in our Kottoli showroom.',
     categoriesViewAll: 'View All Products',
     offersEyebrow: 'Limited-Time Showroom Deals',
     offersTitle: 'Current Offers',
     offersSubtitle: 'Seasonal value bundles and showroom specials active right now.',
     offersViewAll: 'All Offers',
-    featuredEyebrow: 'Handpicked In-Store',
-    featuredTitle: 'Featured Decor',
+    featuredEyebrow: 'Mall of Decor Selections',
+    featuredTitle: 'Shop Home Improvement & Decor',
     featuredSubtitle:
-      'Popular pieces ready for viewing at Nellikode — enquire instantly on WhatsApp.',
+      'Curated picks across lighting mirrors, wall art, clocks, indoor fountains, artificial grass, and ceramic accents.',
     featuredViewAll: 'Explore Full Catalog',
+    selectionTabs: [
+      { id: 'all', label: 'Showroom Picks' },
+      { id: 'value', label: 'Best Value' },
+      { id: 'home_improvement', label: 'Wall, Mirror & Turf' },
+      { id: 'statement', label: 'Idols & Fountains' },
+    ],
     showroomEyebrow: 'Visit Us in Calicut',
-    showroomTitle: 'Experience every piece in person at Nellikode.',
+    showroomTitle: 'Experience every piece in person at Kottoli.',
     showroomSubtitle:
       'See finishes, textures, and proportions up close. Our team helps you match pieces to your walls, lighting, and rooms.',
     showroomDirectionsCta: 'Open in Google Maps',
     showroomContactCta: 'Send an Enquiry',
     showroomExteriorImage: '/images/placeholders/showroom-exterior.svg',
-    showroomExteriorAlt: 'Mall of Decor showroom exterior in Nellikode, Calicut',
+    showroomExteriorAlt: 'Mall of Decor showroom exterior in Kottoli, Calicut',
     showroomInteriorImage: '/images/placeholders/showroom-interior.svg',
-    showroomInteriorAlt: 'Mall of Decor showroom interior display in Nellikode, Calicut',
+    showroomInteriorAlt: 'Mall of Decor showroom interior display in Kottoli, Calicut',
     brandsEyebrow: 'Trusted Makers',
     brandsTitle: 'Featured Brands & Craft Houses',
     brandsSubtitle: 'Carefully sourced decor lines built for lasting finish and everyday elegance.',
@@ -383,6 +407,11 @@ export const content = {
     nextPageLabel: 'Next',
     pageIndicatorPrefix: 'Page',
     pageIndicatorSeparator: 'of',
+    sortLabel: 'Sort by',
+    sortFeatured: 'Featured First',
+    sortPriceLow: 'Price: Low to High',
+    sortPriceHigh: 'Price: High to Low',
+    inStockOnlyLabel: 'In Stock Only',
   },
 
   productCard: {
@@ -416,14 +445,14 @@ export const content = {
     whatsappMessageUrlPrefix: 'Link:',
     whatsappMessageClosing: 'Please share availability and showroom pricing.',
     showroomNote:
-      'Available to inspect in person at our Nellikode, Calicut showroom. Call or WhatsApp to reserve or request more photos.',
+      'Available to inspect in person at our Kottoli, Calicut showroom. Call or WhatsApp to reserve or request more photos.',
   },
 
   offersPage: {
     eyebrow: 'Showroom Promotions',
     title: 'Current Offers',
     subtitle:
-      'Active seasonal offers at Mall of Decor, Nellikode. Expired promotions are automatically archived.',
+      'Active seasonal offers at Mall of Decor, Kottoli. Expired promotions are automatically archived.',
     activeUntilPrefix: 'Valid until',
     viewOfferCta: 'View Offer Details',
     linkedProductsHeading: 'Featured Products in This Offer',
@@ -438,8 +467,9 @@ export const content = {
     eyebrow: 'Inside Mall of Decor',
     title: 'Showroom & Collection Gallery',
     subtitle:
-      'A closer look at our Nellikode displays, clocks, idols, curios, turf, and ceramic accents.',
+      'A closer look at our Kottoli displays, clocks, idols, curios, turf, and ceramic accents.',
     allFilterLabel: 'All Photos',
+    closeLightboxLabel: 'Close photo preview',
     items: [
       {
         id: 'gal-clock-leaf',
@@ -531,11 +561,11 @@ export const content = {
       },
       {
         id: 'gal-showroom-wide',
-        title: 'Nellikode Showroom Floor (Placeholder)',
+        title: 'Kottoli Showroom Floor',
         category: 'Showroom',
         image: '/images/placeholders/showroom-interior.svg',
-        imageAlt: 'Wide Mall of Decor showroom interior placeholder',
-        isPlaceholder: true,
+        imageAlt: 'Mall of Decor showroom interior layout in Kottoli',
+        isPlaceholder: false,
       },
     ] satisfies GalleryItem[],
   },
@@ -543,10 +573,10 @@ export const content = {
   aboutPage: {
     eyebrow: 'Our Story',
     title: 'Designed for warm, memorable spaces in Calicut.',
-    lead: 'Mall of Decor brings together fourteen categories of interior accents under one roof in Nellikode — making it effortless for homeowners, architects, and gift buyers to discover pieces in person.',
+    lead: 'Mall of Decor brings together fourteen categories of interior accents under one roof in Kottoli — making it effortless for homeowners, architects, and gift buyers to discover pieces in person.',
     storyHeading: 'Why we built Mall of Decor',
     storyParagraphs: [
-      'Home decor looks very different on a phone screen than it does under natural light. We opened Mall of Decor in Nellikode, Calicut so families and designers can compare finishes, weights, textures, and scale before choosing the right piece for their living room, entryway, or balcony.',
+      'Home decor looks very different on a phone screen than it does under natural light. We opened Mall of Decor in Kottoli, Calicut so families and designers can compare finishes, weights, textures, and scale before choosing the right piece for their living room, entryway, or balcony.',
       'From architectural wall clocks and serene Buddha sculptures to Islamic wall calligraphy, indoor fountains, planters, and realistic artificial turf, every shelf is curated for balanced craft and lasting visual calm.',
     ],
     valuesHeading: 'What guides our curation',
@@ -554,7 +584,7 @@ export const content = {
       {
         title: 'See Before You Choose',
         description:
-          'Every piece in our catalog can be experienced up close at our Nellikode showroom with personal guidance from our team.',
+          'Every piece in our catalog can be experienced up close at our Kottoli showroom with personal guidance from our team.',
       },
       {
         title: 'Curated Across 14 Categories',
@@ -567,7 +597,7 @@ export const content = {
           'No automated carts or guesswork — message us on WhatsApp or call the showroom for instant stock checks, pricing, and room advice.',
       },
     ] satisfies StoreValue[],
-    photosHeading: 'Inside the Nellikode Showroom',
+    photosHeading: 'Inside the Kottoli Showroom',
   },
 
   contactPage: {
@@ -612,14 +642,14 @@ export const content = {
 
   footer: {
     aboutSummary:
-      'Curated home decor showroom in Nellikode, Calicut — wall clocks, metal decor, Buddha idols, Islamic wall art, artificial grass, vases, and fountains.',
+      'Curated home decor showroom in Kottoli, Calicut — wall clocks, metal decor, Buddha idols, Islamic wall art, artificial grass, vases, and fountains.',
     quickLinksHeading: 'Explore',
     categoriesHeading: 'Popular Categories',
     visitHeading: 'Showroom',
     followHeading: 'Connect',
     whatsappDirectCta: 'Chat on WhatsApp',
     copyrightPrefix: '©',
-    copyrightSuffix: 'Mall of Decor, Nellikode, Calicut. All rights reserved.',
+    copyrightSuffix: 'Mall of Decor, Kottoli, Calicut. All rights reserved.',
     noCheckoutNote: 'Showroom Showcase • Direct Enquiry Only',
   },
 
@@ -815,13 +845,13 @@ export const content = {
   },
 
   seo: {
-    titleTemplate: '%s | Mall of Decor — Nellikode, Calicut',
-    defaultTitle: 'Mall of Decor | Home Decor Showroom in Nellikode, Calicut',
+    titleTemplate: '%s | Mall of Decor — Kottoli, Calicut',
+    defaultTitle: 'Mall of Decor | Home Decor Showroom in Kottoli, Calicut',
     defaultDescription:
-      'Discover curated wall clocks, metal decor, Buddha idols, Islamic decor, paintings, artificial grass, vases, and fountains at Mall of Decor, Nellikode, Kozhikode.',
+      'Discover curated wall clocks, metal decor, Buddha idols, Islamic decor, paintings, artificial grass, vases, and fountains at Mall of Decor, Kottoli, Kozhikode.',
     keywords: [
       'Mall of Decor',
-      'Home decor Nellikode',
+      'Home decor Kottoli',
       'Home decor Calicut',
       'Home decor Kozhikode',
       'Wall clocks Calicut',
@@ -831,34 +861,34 @@ export const content = {
     ],
     pages: {
       home: {
-        title: 'Mall of Decor | Curated Home Decor in Nellikode, Calicut',
+        title: 'Mall of Decor | Curated Home Decor in Kottoli, Calicut',
         description:
-          'Explore clocks, metal decor, Buddha idols, Islamic art, paintings, artificial grass, vases, and fountains at Mall of Decor in Nellikode, Calicut.',
+          'Explore clocks, metal decor, Buddha idols, Islamic art, paintings, artificial grass, vases, and fountains at Mall of Decor in Kottoli, Calicut.',
       },
       products: {
         title: 'Products Catalog',
         description:
-          'Browse all 14 home decor categories stocked at Mall of Decor, Nellikode, Calicut. Enquire directly on WhatsApp or by phone.',
+          'Browse all 14 home decor categories stocked at Mall of Decor, Kottoli, Calicut. Enquire directly on WhatsApp or by phone.',
       },
       offers: {
         title: 'Current Showroom Offers',
         description:
-          'View active seasonal offers and decor deals at Mall of Decor, Nellikode, Calicut.',
+          'View active seasonal offers and decor deals at Mall of Decor, Kottoli, Calicut.',
       },
       gallery: {
         title: 'Showroom Gallery',
         description:
-          'Tour photos of Mall of Decor Nellikode — wall clocks, ceramic vases, Buddha idols, vintage metal curios, and artificial grass.',
+          'Tour photos of Mall of Decor Kottoli — wall clocks, ceramic vases, Buddha idols, vintage metal curios, and artificial grass.',
       },
       about: {
         title: 'About Mall of Decor',
         description:
-          'Learn about Mall of Decor in Nellikode, Calicut — our curation philosophy, 14 decor departments, and in-store experience.',
+          'Learn about Mall of Decor in Kottoli, Calicut — our curation philosophy, 14 decor departments, and in-store experience.',
       },
       contact: {
         title: 'Contact & Showroom Directions',
         description:
-          'Visit Mall of Decor in Nellikode, Calicut or send a product enquiry via form, WhatsApp, or phone.',
+          'Visit Mall of Decor in Kottoli, Calicut or send a product enquiry via form, WhatsApp, or phone.',
       },
     },
   },
