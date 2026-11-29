@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { setSessionCookie } from '@/lib/auth';
+import { isSecureRequest, setSessionCookie } from '@/lib/auth';
 import { sha256Hex, verifyPassword } from '@/lib/crypto';
 import { dbQuery } from '@/lib/db';
 
@@ -67,9 +67,10 @@ export async function POST(request: Request) {
     };
 
     const response = NextResponse.json({ user: portalUser }, { status: 200 });
-    setSessionCookie(response, portalUser);
+    setSessionCookie(response, portalUser, isSecureRequest(request));
     return response;
-  } catch {
+  } catch (error) {
+    console.error('Admin login error:', error);
     return NextResponse.json({ error: 'Unable to process login right now.' }, { status: 500 });
   }
 }

@@ -7,33 +7,82 @@ declare global {
   var __modSchemaPromise: Promise<void> | undefined;
 }
 
+const dnsCache = new Map<string, { addresses: string[]; expiresAt: number }>();
+
+function resolveViaPublicDns(
+  hostname: string,
+  options: dns.LookupOneOptions | dns.LookupAllOptions,
+  callback: (err: NodeJS.ErrnoException | null, address: unknown, family?: number) => void,
+  fallbackErr: NodeJS.ErrnoException | null,
+): void {
+  const cached = dnsCache.get(hostname);
+  if (cached && cached.expiresAt > Date.now() && cached.addresses[0]) {
+    if ('all' in options && options.all) {
+      callback(
+        null,
+        cached.addresses.map((addr) => ({ address: addr, family: 4 })),
+      );
+    } else {
+      callback(null, cached.addresses[0], 4);
+    }
+    return;
+  }
+
+  const resolver = new dns.Resolver();
+  resolver.setServers(['1.1.1.1', '8.8.8.8']);
+  resolver.resolve4(hostname, (resolveErr, addresses) => {
+    if (!resolveErr && addresses[0]) {
+      dnsCache.set(hostname, { addresses, expiresAt: Date.now() + 60_000 });
+      if ('all' in options && options.all) {
+        callback(
+          null,
+          addresses.map((addr) => ({ address: addr, family: 4 })),
+        );
+      } else {
+        callback(null, addresses[0], 4);
+      }
+      return;
+    }
+    callback(fallbackErr ?? resolveErr, '');
+  });
+}
+
 function resolveWithFallback(
   hostname: string,
   options: dns.LookupOneOptions | dns.LookupAllOptions,
   callback: (err: NodeJS.ErrnoException | null, address: unknown, family?: number) => void,
 ): void {
+  const cached = dnsCache.get(hostname);
+  if (cached && cached.expiresAt > Date.now() && cached.addresses[0]) {
+    resolveViaPublicDns(hostname, options, callback, null);
+    return;
+  }
+
+  let settled = false;
+  const timer = setTimeout(() => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    resolveViaPublicDns(
+      hostname,
+      options,
+      callback,
+      new Error(`DNS lookup timeout for ${hostname}`),
+    );
+  }, 1200);
+
   dns.lookup(hostname, options, (err, address, family) => {
+    if (settled) {
+      return;
+    }
+    clearTimeout(timer);
+    settled = true;
     if (!err) {
       callback(null, address, family);
       return;
     }
-
-    const resolver = new dns.Resolver();
-    resolver.setServers(['1.1.1.1', '8.8.8.8']);
-    resolver.resolve4(hostname, (resolveErr, addresses) => {
-      if (!resolveErr && addresses[0]) {
-        if ('all' in options && options.all) {
-          callback(
-            null,
-            addresses.map((addr) => ({ address: addr, family: 4 })),
-          );
-        } else {
-          callback(null, addresses[0], 4);
-        }
-        return;
-      }
-      callback(err, '');
-    });
+    resolveViaPublicDns(hostname, options, callback, err);
   });
 }
 
@@ -75,7 +124,7 @@ function getPool(): Pool {
       connectionString,
       max: 10,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 20_000,
       stream: createDnsAwareStream,
     };
     globalThis.__modPgPool = new Pool(config);
@@ -206,6 +255,22 @@ export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   sql: string,
   params: unknown[] = [],
 ): Promise<QueryResult<T>> {
-  await ensureSchema();
-  return getPool().query<T>(sql, params);
+  try {
+    await ensureSchema();
+    return await getPool().query<T>(sql, params);
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    const msg = error instanceof Error ? error.message : '';
+    const isTransient =
+      code === 'ECONNRESET' ||
+      code === 'ETIMEDOUT' ||
+      code === 'ENOTFOUND' ||
+      msg.includes('Connection terminated') ||
+      msg.includes('timeout');
+    if (!isTransient) {
+      throw error;
+    }
+    await ensureSchema();
+    return await getPool().query<T>(sql, params);
+  }
 }

@@ -43,22 +43,41 @@ export function createSessionToken(user: PortalUser): string {
   return encryptSessionPayload(payload, getAuthSecret());
 }
 
-export function setSessionCookie(response: NextResponse, user: PortalUser): void {
+export function isSecureRequest(request: Request): boolean {
+  const proto = request.headers.get('x-forwarded-proto');
+  if (proto) {
+    return proto.split(',')[0]?.trim() === 'https';
+  }
+  try {
+    return new URL(request.url).protocol === 'https:';
+  } catch {
+    return process.env.NODE_ENV === 'production';
+  }
+}
+
+export function setSessionCookie(
+  response: NextResponse,
+  user: PortalUser,
+  secure = process.env.NODE_ENV === 'production',
+): void {
   const token = createSessionToken(user);
   response.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure,
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
   });
 }
 
-export function clearSessionCookie(response: NextResponse): void {
+export function clearSessionCookie(
+  response: NextResponse,
+  secure = process.env.NODE_ENV === 'production',
+): void {
   response.cookies.set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure,
     path: '/',
     maxAge: 0,
   });
