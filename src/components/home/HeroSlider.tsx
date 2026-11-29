@@ -84,6 +84,7 @@ export function HeroSlider({ slides = [...content.hero.slides] }: HeroSliderProp
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover transition-all duration-700"
+                  loading="eager"
                   priority
                 />
               </div>

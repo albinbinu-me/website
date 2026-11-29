@@ -1,8 +1,67 @@
-import { Pool, type QueryResult, type QueryResultRow } from 'pg';
+import dns from 'node:dns';
+import net from 'node:net';
+import { Pool, type PoolConfig, type QueryResult, type QueryResultRow } from 'pg';
 
 declare global {
   var __modPgPool: Pool | undefined;
   var __modSchemaPromise: Promise<void> | undefined;
+}
+
+function resolveWithFallback(
+  hostname: string,
+  options: dns.LookupOneOptions | dns.LookupAllOptions,
+  callback: (err: NodeJS.ErrnoException | null, address: unknown, family?: number) => void,
+): void {
+  dns.lookup(hostname, options, (err, address, family) => {
+    if (!err) {
+      callback(null, address, family);
+      return;
+    }
+
+    const resolver = new dns.Resolver();
+    resolver.setServers(['1.1.1.1', '8.8.8.8']);
+    resolver.resolve4(hostname, (resolveErr, addresses) => {
+      if (!resolveErr && addresses[0]) {
+        if ('all' in options && options.all) {
+          callback(
+            null,
+            addresses.map((addr) => ({ address: addr, family: 4 })),
+          );
+        } else {
+          callback(null, addresses[0], 4);
+        }
+        return;
+      }
+      callback(err, '');
+    });
+  });
+}
+
+function createDnsAwareStream(): net.Socket {
+  const socket = new net.Socket();
+  const originalConnect = socket.connect.bind(socket);
+
+  const patchedConnect = function (this: net.Socket, ...args: unknown[]): net.Socket {
+    if (typeof args[0] === 'number' && typeof args[1] === 'string' && !net.isIP(args[1])) {
+      const port = args[0];
+      const host = args[1];
+      return originalConnect({
+        port,
+        host,
+        lookup: (hostname, opts, cb) => {
+          resolveWithFallback(
+            hostname,
+            opts,
+            cb as (err: NodeJS.ErrnoException | null, address: unknown, family?: number) => void,
+          );
+        },
+      });
+    }
+    return (originalConnect as (...a: unknown[]) => net.Socket)(...args);
+  };
+
+  socket.connect = patchedConnect as net.Socket['connect'];
+  return socket;
 }
 
 function getPool(): Pool {
@@ -12,12 +71,14 @@ function getPool(): Pool {
   }
 
   if (!globalThis.__modPgPool) {
-    globalThis.__modPgPool = new Pool({
+    const config: PoolConfig & { stream?: () => net.Socket } = {
       connectionString,
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
-    });
+      stream: createDnsAwareStream,
+    };
+    globalThis.__modPgPool = new Pool(config);
   }
 
   return globalThis.__modPgPool;
