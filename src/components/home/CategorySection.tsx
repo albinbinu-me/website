@@ -35,7 +35,7 @@ export function CategorySection({ categories = [...content.categories] }: Catego
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {sortedCategories.map((category) => (
             <Link
               key={category.slug}

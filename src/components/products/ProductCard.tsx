@@ -13,6 +13,9 @@ export function ProductCard({ product }: ProductCardProps) {
   const primaryImage = product.images[0];
   const whatsappUrl = buildProductWhatsAppUrl(product.name, product.slug);
   const isAvailable = product.status === 'available';
+  const categoryLabel = product.subCategory
+    ? `${product.categoryName} · ${product.subCategory}`
+    : product.categoryName;
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-[#e8e8ed] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#d2d2d7] hover:shadow-md">
@@ -48,8 +51,8 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#6e6e73]">
-          <span>{product.categoryName}</span>
-          <span>{product.brandName}</span>
+          <span className="truncate">{categoryLabel}</span>
+          <span className="shrink-0">{product.brandName}</span>
         </div>
 
         <Link href={`/products/${product.slug}`} className="mt-1.5 block">

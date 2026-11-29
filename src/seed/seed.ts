@@ -27,13 +27,15 @@ export async function seedDatabase() {
     );
   }
 
-  // 2. Seed/Sync Categories (14)
+  // 2. Seed/Sync Categories (19)
   for (const cat of content.categories) {
     await dbQuery(
       `INSERT INTO portal_categories (name, slug, description, image_url, sort_order)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (slug) DO UPDATE
-       SET image_url = CASE WHEN portal_categories.image_url LIKE '/images/placeholders/%' THEN EXCLUDED.image_url ELSE portal_categories.image_url END,
+       SET name = EXCLUDED.name,
+           sort_order = EXCLUDED.sort_order,
+           image_url = CASE WHEN portal_categories.image_url LIKE '/images/placeholders/%' THEN EXCLUDED.image_url ELSE portal_categories.image_url END,
            description = CASE WHEN portal_categories.description = '' THEN EXCLUDED.description ELSE portal_categories.description END`,
       [cat.name, cat.slug, cat.description, cat.image, cat.order],
     );
@@ -53,31 +55,63 @@ export async function seedDatabase() {
     );
   }
 
-  // 4. Seed Products (26 curated home decor & home improvement products)
-  for (const prod of sampleProducts) {
-    await dbQuery(
-      `INSERT INTO portal_products
-         (name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8::jsonb, $9, $10, $11, $12)
-       ON CONFLICT (slug) DO NOTHING`,
-      [
-        prod.name,
-        prod.slug,
-        prod.categorySlug,
-        prod.brandName,
-        JSON.stringify(prod.images),
-        prod.shortDescription,
-        prod.description,
-        JSON.stringify(prod.specs),
-        prod.price ?? null,
-        prod.mrp ?? null,
-        prod.featured,
-        prod.status,
-      ],
-    );
-  }
+  // 4. Batch upsert all 196 products across all 19 categories via JSONB recordset
+  const productsPayload = sampleProducts.map((prod) => ({
+    name: prod.name,
+    slug: prod.slug,
+    category_slug: prod.categorySlug,
+    sub_category: prod.subCategory ?? '',
+    brand_name: prod.brandName,
+    images_json: prod.images,
+    short_description: prod.shortDescription,
+    description: prod.description,
+    specs_json: prod.specs,
+    price: prod.price ?? null,
+    mrp: prod.mrp ?? null,
+    featured: prod.featured,
+    status: prod.status,
+  }));
 
-  // 5. Seed/Refresh sample Offer banners (replace old placeholder banners with real product banners)
+  await dbQuery(
+    `INSERT INTO portal_products
+       (name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
+     SELECT
+       x.name,
+       x.slug,
+       x.category_slug,
+       COALESCE(x.sub_category, ''),
+       COALESCE(x.brand_name, ''),
+       COALESCE(x.images_json, '[]'::jsonb),
+       x.short_description,
+       COALESCE(x.description, ''),
+       COALESCE(x.specs_json, '[]'::jsonb),
+       x.price,
+       x.mrp,
+       COALESCE(x.featured, FALSE),
+       COALESCE(x.status, 'available')
+     FROM jsonb_to_recordset($1::jsonb) AS x(
+       name text,
+       slug text,
+       category_slug text,
+       sub_category text,
+       brand_name text,
+       images_json jsonb,
+       short_description text,
+       description text,
+       specs_json jsonb,
+       price integer,
+       mrp integer,
+       featured boolean,
+       status text
+     )
+     ON CONFLICT (slug) DO UPDATE
+     SET sub_category = CASE WHEN portal_products.sub_category = '' THEN EXCLUDED.sub_category ELSE portal_products.sub_category END,
+         category_slug = EXCLUDED.category_slug,
+         name = EXCLUDED.name`,
+    [JSON.stringify(productsPayload)],
+  );
+
+  // 5. Seed/Refresh sample Offer banners
   for (const offer of sampleOffers) {
     await dbQuery(
       `INSERT INTO portal_offers
@@ -143,5 +177,7 @@ export async function seedDatabase() {
     ],
   );
 
-  console.log('Mall of Decor custom portal PostgreSQL seeding complete.');
+  console.log(
+    `Mall of Decor database seeded with ${sampleProducts.length} products across ${content.categories.length} categories.`,
+  );
 }

@@ -1,3 +1,5 @@
+import { extraSampleProducts } from '@/data/catalog-extra';
+
 export type ProductStatus = 'available' | 'sold_out';
 
 export interface ProductSpec {
@@ -11,6 +13,7 @@ export interface ProductItem {
   slug: string;
   categorySlug: string;
   categoryName: string;
+  subCategory?: string;
   brandName: string;
   images: Array<{
     url: string;
@@ -41,7 +44,7 @@ export interface OfferItem {
   ctaHref: string;
 }
 
-export const sampleProducts: ProductItem[] = [
+const baseProducts: ProductItem[] = [
   {
     id: 'prod-clock-solar-leaf',
     name: 'Solar Quartz Leaf & Ring Wall Clock',
@@ -128,10 +131,11 @@ export const sampleProducts: ProductItem[] = [
   },
   {
     id: 'prod-buddha-white-gold',
-    name: 'White & Gold Meditating Buddha Idol',
+    name: 'White & Gold Meditating Buddha Idol (2 ft)',
     slug: 'white-gold-meditating-buddha-idol',
     categorySlug: 'buddha',
     categoryName: 'Buddha',
+    subCategory: '2 ft',
     brandName: 'Serene Studio',
     images: [
       {
@@ -154,10 +158,11 @@ export const sampleProducts: ProductItem[] = [
   },
   {
     id: 'prod-buddha-sandstone',
-    name: 'Sandstone Finish Blessing Buddha Statue',
+    name: 'Sandstone Finish Blessing Buddha Statue (2 ft)',
     slug: 'sandstone-finish-blessing-buddha-statue',
     categorySlug: 'buddha',
     categoryName: 'Buddha',
+    subCategory: '2 ft',
     brandName: 'Serene Studio',
     images: [
       {
@@ -290,10 +295,11 @@ export const sampleProducts: ProductItem[] = [
   },
   {
     id: 'prod-grass-turf',
-    name: 'Premium Natural-Look Artificial Grass Turf (35mm)',
+    name: 'HDPE 35mm UPR Premium Lawn Grass Turf',
     slug: 'premium-natural-look-artificial-grass-turf',
     categorySlug: 'grass',
     categoryName: 'Grass',
+    subCategory: 'Lawn',
     brandName: 'GreenScape Turf',
     images: [
       {
@@ -326,8 +332,9 @@ export const sampleProducts: ProductItem[] = [
     id: 'prod-grass-vertical-panel',
     name: 'Vertical Green Wall Foliage Mat (60×40 cm)',
     slug: 'vertical-green-wall-foliage-mat',
-    categorySlug: 'grass',
-    categoryName: 'Grass',
+    categorySlug: 'vertical-wall-plants',
+    categoryName: 'Vertical Wall Plants',
+    subCategory: '3D Botanical',
     brandName: 'GreenScape Turf',
     images: [
       {
@@ -542,6 +549,7 @@ export const sampleProducts: ProductItem[] = [
     slug: 'artificial-fiddle-leaf-fig-tree-4ft',
     categorySlug: 'plants',
     categoryName: 'Plants',
+    subCategory: 'Big Plants',
     brandName: 'GreenScape Turf',
     images: [
       {
@@ -672,6 +680,7 @@ export const sampleProducts: ProductItem[] = [
     slug: 'velvet-rose-silver-eucalyptus-bouquet',
     categorySlug: 'flowers',
     categoryName: 'Flowers',
+    subCategory: 'Bouquets',
     brandName: 'Serene Studio',
     images: [
       {
@@ -744,6 +753,8 @@ export const sampleProducts: ProductItem[] = [
     status: 'available',
   },
 ];
+
+export const sampleProducts: ProductItem[] = [...baseProducts, ...extraSampleProducts];
 
 export const sampleOffers: OfferItem[] = [
   {

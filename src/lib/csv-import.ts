@@ -14,6 +14,7 @@ const csvRowSchema = z.object({
     .min(2)
     .regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   categorySlug: z.string().trim().min(1),
+  subCategory: z.string().trim().optional(),
   brandName: z.string().trim().optional(),
   shortDescription: z.string().trim().min(5),
   description: z.string().trim().optional(),
@@ -215,20 +216,22 @@ export async function importProductsFromCsv(csvText: string): Promise<CsvImportS
         `UPDATE portal_products
          SET name = $1,
              category_slug = $2,
-             brand_name = $3,
-             images_json = CASE WHEN jsonb_array_length($4::jsonb) > 0 THEN $4::jsonb ELSE images_json END,
-             short_description = $5,
-             description = $6,
-             specs_json = $7::jsonb,
-             price = $8,
-             mrp = $9,
-             featured = $10,
-             status = $11,
+             sub_category = $3,
+             brand_name = $4,
+             images_json = CASE WHEN jsonb_array_length($5::jsonb) > 0 THEN $5::jsonb ELSE images_json END,
+             short_description = $6,
+             description = $7,
+             specs_json = $8::jsonb,
+             price = $9,
+             mrp = $10,
+             featured = $11,
+             status = $12,
              updated_at = NOW()
-         WHERE id = $12`,
+         WHERE id = $13`,
         [
           row.name,
           row.categorySlug,
+          row.subCategory?.trim() || '',
           brandName,
           JSON.stringify(imagesJson),
           row.shortDescription,
@@ -245,12 +248,13 @@ export async function importProductsFromCsv(csvText: string): Promise<CsvImportS
     } else {
       await dbQuery(
         `INSERT INTO portal_products
-           (name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
-         VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8::jsonb, $9, $10, $11, $12)`,
+           (name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::jsonb, $10, $11, $12, $13)`,
         [
           row.name,
           row.slug,
           row.categorySlug,
+          row.subCategory?.trim() || '',
           brandName,
           JSON.stringify(imagesJson),
           row.shortDescription,

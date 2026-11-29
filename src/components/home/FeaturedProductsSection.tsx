@@ -20,14 +20,29 @@ export function FeaturedProductsSection({ products }: FeaturedProductsSectionPro
       return typeof item.price === 'number' && item.price <= 2500;
     }
     if (selectedTab === 'home_improvement') {
-      return ['clocks', 'metal-decor', 'mirrors', 'wallpaper', 'grass', 'plants'].includes(
-        item.categorySlug,
-      );
+      return [
+        'clocks',
+        'metal-decor',
+        'mirrors',
+        'wallpaper',
+        'grass',
+        'drain-cell',
+        'lamps',
+        'plants',
+        'vertical-wall-plants',
+      ].includes(item.categorySlug);
     }
     if (selectedTab === 'statement') {
-      return ['buddha', 'islamic-decor', 'fountains', 'vases', 'paintings'].includes(
-        item.categorySlug,
-      );
+      return [
+        'buddha',
+        'islamic-decor',
+        'fountains',
+        'vases',
+        'paintings',
+        'table-top',
+        'wood-craft',
+        'flowers',
+      ].includes(item.categorySlug);
     }
     return item.featured;
   });

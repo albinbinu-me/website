@@ -20,19 +20,24 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
   const searchParams = useSearchParams();
 
   const initialCategory = searchParams.get('category') ?? '';
+  const initialSubCategory = searchParams.get('sub') ?? '';
   const initialQuery = searchParams.get('q') ?? '';
   const initialPage = Math.max(1, Number(searchParams.get('page')) || 1);
 
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [selectedSubCategory, setSelectedSubCategory] = useState(initialSubCategory);
   const [query, setQuery] = useState(initialQuery);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
   const [page, setPage] = useState(initialPage);
 
-  function syncUrl(nextCat: string, nextQ: string, nextPage: number) {
+  function syncUrl(nextCat: string, nextSub: string, nextQ: string, nextPage: number) {
     const params = new URLSearchParams();
     if (nextCat) {
       params.set('category', nextCat);
+    }
+    if (nextSub) {
+      params.set('sub', nextSub);
     }
     if (nextQ.trim()) {
       params.set('q', nextQ.trim());
@@ -44,17 +49,39 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
     router.replace(qs ? `/products?${qs}` : '/products', { scroll: false });
   }
 
+  const availableSubCategories = useMemo(() => {
+    if (!selectedCategory) {
+      return [];
+    }
+    const set = new Set<string>();
+    for (const item of products) {
+      if (item.categorySlug === selectedCategory && item.subCategory) {
+        set.add(item.subCategory);
+      }
+    }
+    return Array.from(set);
+  }, [products, selectedCategory]);
+
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = products.filter((item) => {
       if (selectedCategory && item.categorySlug !== selectedCategory) {
         return false;
       }
+      if (selectedSubCategory && item.subCategory !== selectedSubCategory) {
+        return false;
+      }
       if (inStockOnly && item.status !== 'available') {
         return false;
       }
       if (q) {
-        const hay = [item.name, item.categoryName, item.brandName, item.shortDescription]
+        const hay = [
+          item.name,
+          item.categoryName,
+          item.subCategory ?? '',
+          item.brandName,
+          item.shortDescription,
+        ]
           .join(' ')
           .toLowerCase();
         if (!hay.includes(q)) {
@@ -73,7 +100,7 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
       return [...list].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
     }
     return [...list].sort((a, b) => Number(b.featured) - Number(a.featured));
-  }, [products, selectedCategory, inStockOnly, query, sortBy]);
+  }, [products, selectedCategory, selectedSubCategory, inStockOnly, query, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -87,12 +114,20 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
 
   function handleSelectCategory(slug: string) {
     setSelectedCategory(slug);
+    setSelectedSubCategory('');
     setPage(1);
-    syncUrl(slug, query, 1);
+    syncUrl(slug, '', query, 1);
+  }
+
+  function handleSelectSubCategory(sub: string) {
+    setSelectedSubCategory(sub);
+    setPage(1);
+    syncUrl(selectedCategory, sub, query, 1);
   }
 
   function handleResetFilters() {
     setSelectedCategory('');
+    setSelectedSubCategory('');
     setQuery('');
     setInStockOnly(false);
     setSortBy('featured');
@@ -116,7 +151,7 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
                 const next = e.target.value;
                 setQuery(next);
                 setPage(1);
-                syncUrl(selectedCategory, next, 1);
+                syncUrl(selectedCategory, selectedSubCategory, next, 1);
               }}
               placeholder={content.productsPage.searchPlaceholder}
               aria-label={content.productsPage.searchLabel}
@@ -186,11 +221,47 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
             );
           })}
         </div>
+
+        {availableSubCategories.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#e2e2e7] pt-4">
+            <span className="mr-1 text-xs font-semibold text-[#6e6e73]">
+              {content.productsPage.subCategoryHeading}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSelectSubCategory('')}
+              className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
+                selectedSubCategory === ''
+                  ? 'bg-[#9a7b16] text-white'
+                  : 'border border-[#d2d2d7] bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]'
+              }`}
+            >
+              {content.productsPage.allSubCategoriesLabel}
+            </button>
+            {availableSubCategories.map((sub) => {
+              const active = selectedSubCategory === sub;
+              return (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => handleSelectSubCategory(sub)}
+                  className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-[#9a7b16] text-white'
+                      : 'border border-[#d2d2d7] bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]'
+                  }`}
+                >
+                  {sub}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs font-medium text-[#6e6e73]">{countText}</p>
-        {selectedCategory || query || inStockOnly ? (
+        {selectedCategory || selectedSubCategory || query || inStockOnly ? (
           <button
             type="button"
             onClick={handleResetFilters}
@@ -231,7 +302,7 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
             onClick={() => {
               const next = Math.max(1, safePage - 1);
               setPage(next);
-              syncUrl(selectedCategory, query, next);
+              syncUrl(selectedCategory, selectedSubCategory, query, next);
             }}
             className="h-10 rounded-full border border-[#d2d2d7] bg-white px-5 text-xs font-semibold text-[#1d1d1f] disabled:opacity-40"
           >
@@ -244,7 +315,7 @@ export function ProductsCatalogClient({ products, categories }: ProductsCatalogC
             onClick={() => {
               const next = Math.min(totalPages, safePage + 1);
               setPage(next);
-              syncUrl(selectedCategory, query, next);
+              syncUrl(selectedCategory, selectedSubCategory, query, next);
             }}
             className="h-10 rounded-full border border-[#d2d2d7] bg-white px-5 text-xs font-semibold text-[#1d1d1f] disabled:opacity-40"
           >

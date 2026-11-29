@@ -1,0 +1,14 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#faf4ed"/>
+      <stop offset="100%" stop-color="#ebd8c3"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#g)"/>
+  <circle cx="300" cy="270" r="150" fill="#ffffff" fill-opacity="0.72"/>
+  <g stroke="#7c2d12" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M225 335c0-65 35-115 75-135 40 20 75 70 75 135H225z"/><path d="M300 200v135M265 280h70"/>
+  </g>
+  <text x="300" y="495" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="24" font-weight="600" fill="#1d1d1f" letter-spacing="0.5">Wood Craft</text>
+</svg>

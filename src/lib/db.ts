@@ -173,6 +173,7 @@ export async function ensureSchema(): Promise<void> {
           name TEXT NOT NULL,
           slug TEXT NOT NULL UNIQUE,
           category_slug TEXT NOT NULL,
+          sub_category TEXT NOT NULL DEFAULT '',
           brand_name TEXT NOT NULL DEFAULT '',
           images_json JSONB NOT NULL DEFAULT '[]'::jsonb,
           short_description TEXT NOT NULL,
@@ -241,6 +242,8 @@ export async function ensureSchema(): Promise<void> {
           alt TEXT NOT NULL DEFAULT '',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+
+        ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
       `);
     })().catch((err) => {
       globalThis.__modSchemaPromise = undefined;

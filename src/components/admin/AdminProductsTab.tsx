@@ -21,6 +21,7 @@ interface ProductFormState {
   name: string;
   slug: string;
   categorySlug: string;
+  subCategory: string;
   brandName: string;
   imageUrl: string;
   shortDescription: string;
@@ -65,6 +66,7 @@ export function AdminProductsTab({
       name: '',
       slug: '',
       categorySlug: categories[0]?.slug ?? 'clocks',
+      subCategory: '',
       brandName: brands[0]?.name ?? '',
       imageUrl: '',
       shortDescription: '',
@@ -84,6 +86,7 @@ export function AdminProductsTab({
       name: item.name,
       slug: item.slug,
       categorySlug: item.category_slug,
+      subCategory: item.sub_category ?? '',
       brandName: item.brand_name,
       imageUrl: item.images_json[0]?.url ?? '',
       shortDescription: item.short_description,
@@ -116,6 +119,7 @@ export function AdminProductsTab({
         name: editing.name,
         slug: editing.slug || slugify(editing.name),
         categorySlug: editing.categorySlug,
+        subCategory: editing.subCategory,
         brandName: editing.brandName,
         images: editing.imageUrl.trim()
           ? [{ url: editing.imageUrl.trim(), alt: editing.name }]
@@ -270,6 +274,20 @@ export function AdminProductsTab({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#1d1d1f]">
+                {content.adminPortal.products.subCategoryLabel}
+              </label>
+              <input
+                type="text"
+                value={editing.subCategory}
+                onChange={(e) =>
+                  setEditing((prev) => (prev ? { ...prev, subCategory: e.target.value } : prev))
+                }
+                className="h-10 w-full rounded-xl border border-[#d2d2d7] px-3 text-sm focus:border-[#1d1d1f] focus:outline-none"
+              />
             </div>
 
             <div>

@@ -32,6 +32,7 @@ interface ProductRow {
   name: string;
   slug: string;
   category_slug: string;
+  sub_category: string;
   brand_name: string;
   images_json: Array<{ url: string; alt: string }>;
   short_description: string;
@@ -104,6 +105,7 @@ function mapProductRow(row: ProductRow, categoryNames: Map<string, string>): Pro
     name: row.name,
     slug: row.slug,
     categorySlug: row.category_slug,
+    subCategory: row.sub_category || undefined,
     categoryName: categoryNames.get(row.category_slug) ?? row.category_slug,
     brandName: row.brand_name || content.brand.name,
     images: Array.isArray(row.images_json) ? row.images_json : [],
@@ -126,7 +128,7 @@ export async function getProductsFromCms(options?: {
     const [categories, productsRes] = await Promise.all([
       getCategoriesFromCms(),
       dbQuery<ProductRow>(
-        'SELECT id, name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products ORDER BY featured DESC, id DESC',
+        'SELECT id, name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products ORDER BY featured DESC, id DESC',
       ),
     ]);
 
@@ -181,7 +183,7 @@ export async function getProductBySlugFromCms(slug: string): Promise<ProductItem
     const [categories, res] = await Promise.all([
       getCategoriesFromCms(),
       dbQuery<ProductRow>(
-        'SELECT id, name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products WHERE slug = $1 LIMIT 1',
+        'SELECT id, name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products WHERE slug = $1 LIMIT 1',
         [slug],
       ),
     ]);

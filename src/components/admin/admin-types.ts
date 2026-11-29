@@ -13,6 +13,7 @@ export interface ProductRowDto {
   name: string;
   slug: string;
   category_slug: string;
+  sub_category?: string;
   brand_name: string;
   images_json: Array<{ url: string; alt: string }>;
   short_description: string;

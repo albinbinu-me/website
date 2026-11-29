@@ -13,6 +13,7 @@ const productSchema = z.object({
     .min(2)
     .regex(/^[a-z0-9-]+$/),
   categorySlug: z.string().trim().min(1),
+  subCategory: z.string().trim().optional().default(''),
   brandName: z.string().trim().optional().default(''),
   images: z
     .array(
@@ -56,13 +57,14 @@ export async function POST(request: Request) {
     const p = parsed.data;
     const res = await dbQuery(
       `INSERT INTO portal_products
-         (name, slug, category_slug, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8::jsonb, $9, $10, $11, $12)
+         (name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::jsonb, $10, $11, $12, $13)
        RETURNING *`,
       [
         p.name,
         p.slug,
         p.categorySlug,
+        p.subCategory,
         p.brandName,
         JSON.stringify(p.images),
         p.shortDescription,
@@ -102,22 +104,24 @@ export async function PUT(request: Request) {
        SET name = $1,
            slug = $2,
            category_slug = $3,
-           brand_name = $4,
-           images_json = $5::jsonb,
-           short_description = $6,
-           description = $7,
-           specs_json = $8::jsonb,
-           price = $9,
-           mrp = $10,
-           featured = $11,
-           status = $12,
+           sub_category = $4,
+           brand_name = $5,
+           images_json = $6::jsonb,
+           short_description = $7,
+           description = $8,
+           specs_json = $9::jsonb,
+           price = $10,
+           mrp = $11,
+           featured = $12,
+           status = $13,
            updated_at = NOW()
-       WHERE id = $13
+       WHERE id = $14
        RETURNING *`,
       [
         p.name,
         p.slug,
         p.categorySlug,
+        p.subCategory,
         p.brandName,
         JSON.stringify(p.images),
         p.shortDescription,
