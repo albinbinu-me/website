@@ -16,6 +16,7 @@ import {
   AdminUsersTab,
 } from '@/components/admin/AdminOperationsTabs';
 import { AdminProductsTab } from '@/components/admin/AdminProductsTab';
+import { AdminVisitorsSecurityTab } from '@/components/admin/AdminVisitorsSecurityTab';
 import type { OverviewPayload, PortalUserDto } from '@/components/admin/admin-types';
 import { content } from '@/content/site';
 
@@ -27,6 +28,7 @@ type PortalTab =
   | 'offers'
   | 'showroom'
   | 'enquiries'
+  | 'visitors'
   | 'users'
   | 'security';
 
@@ -266,7 +268,10 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
     { id: 'showroom', label: content.adminPortal.tabs.showroom },
     { id: 'enquiries', label: content.adminPortal.tabs.enquiries },
     ...(user.role === 'admin'
-      ? [{ id: 'users' as const, label: content.adminPortal.tabs.users }]
+      ? [
+          { id: 'visitors' as const, label: content.adminPortal.tabs.visitors },
+          { id: 'users' as const, label: content.adminPortal.tabs.users },
+        ]
       : []),
     { id: 'security', label: content.adminPortal.tabs.security },
   ];
@@ -450,6 +455,16 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
           <AdminEnquiriesTab
             enquiries={overview.enquiries}
             isAdmin={user.role === 'admin'}
+            onRefresh={loadOverview}
+          />
+        ) : null}
+
+        {overview && activeTab === 'visitors' && user.role === 'admin' ? (
+          <AdminVisitorsSecurityTab
+            logs={overview.visitorLogs ?? []}
+            blockedIps={overview.blockedIps ?? []}
+            allowedIps={overview.allowedIps ?? []}
+            securityMeta={overview.securityMeta ?? null}
             onRefresh={loadOverview}
           />
         ) : null}

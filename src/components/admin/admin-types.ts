@@ -93,6 +93,42 @@ export interface HeroSlideDto {
   isPlaceholder?: boolean;
 }
 
+export interface VisitorLogDto {
+  id: number;
+  ip: string;
+  host: string;
+  method: string;
+  path: string;
+  event_type: string;
+  status_code: number;
+  user_agent: string;
+  location: string;
+  created_at: string;
+}
+
+export interface BlockedIpDto {
+  id: number;
+  ip: string;
+  reason: string;
+  blocked_until: string;
+  created_by: string;
+  created_at: string;
+}
+
+export interface AllowedIpDto {
+  id: number;
+  ip: string;
+  label: string;
+  created_at: string;
+}
+
+export interface SecurityMetaDto {
+  currentIp: string;
+  currentHost: string;
+  allowedHosts: string[];
+  adminAllowedHosts: string[];
+}
+
 export interface OverviewPayload {
   user: PortalUserDto;
   products: ProductRowDto[];
@@ -107,4 +143,8 @@ export interface OverviewPayload {
     featured_subtitle: string;
   } | null;
   users: PortalUserDto[];
+  visitorLogs?: VisitorLogDto[];
+  blockedIps?: BlockedIpDto[];
+  allowedIps?: AllowedIpDto[];
+  securityMeta?: SecurityMetaDto | null;
 }

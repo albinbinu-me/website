@@ -244,6 +244,38 @@ export async function ensureSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
 
+        CREATE TABLE IF NOT EXISTS portal_visitor_logs (
+          id SERIAL PRIMARY KEY,
+          ip TEXT NOT NULL,
+          host TEXT NOT NULL DEFAULT '',
+          method TEXT NOT NULL DEFAULT 'GET',
+          path TEXT NOT NULL,
+          event_type TEXT NOT NULL DEFAULT 'page_visit',
+          status_code INTEGER NOT NULL DEFAULT 200,
+          user_agent TEXT NOT NULL DEFAULT '',
+          location TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_portal_visitor_logs_created_at
+          ON portal_visitor_logs (created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS portal_blocked_ips (
+          id SERIAL PRIMARY KEY,
+          ip TEXT NOT NULL UNIQUE,
+          reason TEXT NOT NULL DEFAULT '',
+          blocked_until TIMESTAMPTZ NOT NULL,
+          created_by TEXT NOT NULL DEFAULT 'admin',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE TABLE IF NOT EXISTS portal_allowed_ips (
+          id SERIAL PRIMARY KEY,
+          ip TEXT NOT NULL UNIQUE,
+          label TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
         ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
       `);
