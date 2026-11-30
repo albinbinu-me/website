@@ -795,6 +795,7 @@ export const content = {
       refresh: 'Refresh',
       uploadImage: 'Upload Image',
       uploadingImage: 'Uploading...',
+      imageTooLarge: 'Image must be smaller than 4 MB.',
       searchPlaceholder: 'Search items...',
       noResults: 'No items found.',
       confirmDeletePrompt: 'Are you sure you want to delete this item?',

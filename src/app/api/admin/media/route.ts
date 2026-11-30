@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { requirePortalRole } from '@/lib/auth';
@@ -12,7 +11,7 @@ const ALLOWED_EXTENSIONS: Record<string, string> = {
   'image/svg+xml': 'svg',
 };
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 
 export async function POST(request: Request) {
   const user = await requirePortalRole(['admin', 'editor']);
@@ -42,7 +41,7 @@ export async function POST(request: Request) {
     }
 
     if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: 'Image must be smaller than 5 MB.' }, { status: 400 });
+      return NextResponse.json({ error: 'Image must be smaller than 4 MB.' }, { status: 400 });
     }
 
     const baseName = path
@@ -53,19 +52,17 @@ export async function POST(request: Request) {
       .slice(0, 40);
 
     const filename = `${baseName || 'decor'}-${randomUUID().slice(0, 8)}.${ext}`;
-    const mediaDir = path.resolve(process.cwd(), 'media');
-    await fs.mkdir(mediaDir, { recursive: true });
-
     const buffer = Buffer.from(await file.arrayBuffer());
-    await fs.writeFile(path.join(mediaDir, filename), buffer);
-
     const url = `/api/media/${filename}`;
-    await dbQuery(
-      'INSERT INTO portal_media (filename, mime_type, size_bytes, url, alt) VALUES ($1, $2, $3, $4, $5)',
-      [filename, file.type, file.size, url, alt],
+
+    const inserted = await dbQuery<{ id: number }>(
+      `INSERT INTO portal_media (filename, mime_type, size_bytes, url, alt, data)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id`,
+      [filename, file.type, buffer.length, url, alt, buffer],
     );
 
-    return NextResponse.json({ filename, url, alt }, { status: 201 });
+    return NextResponse.json({ id: inserted.rows[0]?.id, filename, url, alt }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Failed to upload image.' }, { status: 500 });
   }

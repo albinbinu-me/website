@@ -240,10 +240,12 @@ export async function ensureSchema(): Promise<void> {
           size_bytes INTEGER NOT NULL,
           url TEXT NOT NULL,
           alt TEXT NOT NULL DEFAULT '',
+          data BYTEA,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
 
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
+        ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
       `);
     })().catch((err) => {
       globalThis.__modSchemaPromise = undefined;

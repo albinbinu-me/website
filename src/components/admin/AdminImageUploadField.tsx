@@ -26,6 +26,12 @@ export function AdminImageUploadField({
       return;
     }
 
+    if (file.size > 4 * 1024 * 1024) {
+      setError(content.adminPortal.common.imageTooLarge);
+      event.target.value = '';
+      return;
+    }
+
     setUploading(true);
     setError(null);
     try {
