@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { content } from '@/content/site';
 
-export const revalidate = 3600;
+export const revalidate = 180;
 
 export const metadata: Metadata = {
   title: content.seo.pages.about.title,

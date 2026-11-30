@@ -4,7 +4,7 @@ import { ProductsCatalogClient } from '@/components/products/ProductsCatalogClie
 import { content } from '@/content/site';
 import { getCategoriesFromCms, getProductsFromCms } from '@/lib/cms';
 
-export const revalidate = 3600;
+export const revalidate = 180;
 
 export const metadata: Metadata = {
   title: content.seo.pages.products.title,

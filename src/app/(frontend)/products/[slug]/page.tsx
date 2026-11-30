@@ -8,7 +8,7 @@ import { content } from '@/content/site';
 import { getProductBySlugFromCms, getProductsFromCms } from '@/lib/cms';
 import { buildProductWhatsAppUrl, formatInrPrice } from '@/lib/whatsapp';
 
-export const revalidate = 3600;
+export const revalidate = 180;
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;

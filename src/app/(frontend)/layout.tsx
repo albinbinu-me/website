@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { AutoRefresh } from '@/components/layout/AutoRefresh';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -44,6 +45,7 @@ export default function RootLayout({
         </main>
         <SiteFooter />
         <FloatingWhatsApp />
+        <AutoRefresh />
       </body>
     </html>
   );

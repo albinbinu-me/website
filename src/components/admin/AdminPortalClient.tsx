@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Lock, LogOut, RefreshCw, Shield } from 'lucide-react';
 import {
   AdminBrandsTab,
@@ -30,6 +30,17 @@ type PortalTab =
   | 'users'
   | 'security';
 
+function getDefaultAdminRefreshMinutes(): number {
+  const raw = Number(process.env.NEXT_PUBLIC_AUTO_REFRESH_MINUTES ?? '3');
+  if (!Number.isFinite(raw) || raw < 0) {
+    return 3;
+  }
+  if (raw === 0 || raw === 1 || raw === 3 || raw === 5 || raw === 10) {
+    return raw;
+  }
+  return 3;
+}
+
 export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto | null }) {
   const [user, setUser] = useState<PortalUserDto | null>(initialUser);
   const [email, setEmail] = useState('');
@@ -40,6 +51,9 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
   const [activeTab, setActiveTab] = useState<PortalTab>('overview');
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
   const [loadingData, setLoadingData] = useState(false);
+  const [refreshMinutes, setRefreshMinutes] = useState<number>(getDefaultAdminRefreshMinutes);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const lastSyncMsRef = useRef<number>(0);
 
   const loadOverview = useCallback(async () => {
     setLoadingData(true);
@@ -54,6 +68,8 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
         const data = (await res.json()) as OverviewPayload;
         setUser(data.user);
         setOverview(data);
+        lastSyncMsRef.current = Date.now();
+        setLastSyncedAt(new Date());
       }
     } finally {
       setLoadingData(false);
@@ -79,6 +95,8 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
           const data = (await res.json()) as OverviewPayload;
           if (active) {
             setOverview(data);
+            lastSyncMsRef.current = Date.now();
+            setLastSyncedAt(new Date());
           }
         }
       })
@@ -89,6 +107,46 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
       active = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (!user || refreshMinutes <= 0) {
+      return;
+    }
+    if (lastSyncMsRef.current === 0) {
+      lastSyncMsRef.current = Date.now();
+    }
+    const intervalMs = refreshMinutes * 60_000;
+
+    const runBackgroundSync = () => {
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+        return;
+      }
+      void loadOverview();
+    };
+
+    const timer = window.setInterval(runBackgroundSync, intervalMs);
+    const handleResume = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - lastSyncMsRef.current >= intervalMs
+      ) {
+        runBackgroundSync();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
+  }, [user, refreshMinutes, loadOverview]);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -219,7 +277,12 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
       .length ?? 0;
   const inStockCount = overview?.products.filter((p) => p.status === 'available').length ?? 0;
   const newEnquiriesCount = overview?.enquiries.filter((e) => e.status === 'new').length ?? 0;
-  const userSummaryLabel = `${user.name} (${user.role})`;
+  const formattedSyncTime = lastSyncedAt
+    ? lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+    : null;
+  const userSummaryLabel = formattedSyncTime
+    ? `${user.name} (${user.role}) · ${content.adminPortal.common.syncedPrefix} ${formattedSyncTime}`
+    : `${user.name} (${user.role})`;
 
   return (
     <div className="min-h-screen bg-[#f5f5f7]">
@@ -243,13 +306,28 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              aria-label={content.adminPortal.common.autoSyncLabel}
+              value={refreshMinutes}
+              onChange={(e) => setRefreshMinutes(Number(e.target.value))}
+              className="h-9 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3 text-xs font-medium text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none"
+            >
+              <option value={1}>{content.adminPortal.common.autoSync1m}</option>
+              <option value={3}>{content.adminPortal.common.autoSync3m}</option>
+              <option value={5}>{content.adminPortal.common.autoSync5m}</option>
+              <option value={10}>{content.adminPortal.common.autoSync10m}</option>
+              <option value={0}>{content.adminPortal.common.autoSyncOff}</option>
+            </select>
             <button
               type="button"
               onClick={() => void loadOverview()}
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-white px-3.5 text-xs font-semibold text-[#1d1d1f]"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RefreshCw
+                className={loadingData ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}
+                aria-hidden="true"
+              />
               <span>{content.adminPortal.common.refresh}</span>
             </button>
             <Link

@@ -6,7 +6,7 @@ import { content } from '@/content/site';
 import { getShowroomFromCms } from '@/lib/cms';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
-export const revalidate = 3600;
+export const revalidate = 180;
 
 export const metadata: Metadata = {
   title: content.seo.pages.contact.title,

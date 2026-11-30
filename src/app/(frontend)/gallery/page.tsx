@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { GalleryClient } from '@/components/gallery/GalleryClient';
 import { content } from '@/content/site';
 
-export const revalidate = 3600;
+export const revalidate = 180;
 
 export const metadata: Metadata = {
   title: content.seo.pages.gallery.title,
