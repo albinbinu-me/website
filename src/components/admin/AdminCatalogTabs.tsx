@@ -195,7 +195,7 @@ export function AdminCategoriesTab({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((cat) => {
-          const catMeta = `${cat.slug} • #${cat.sort_order}`;
+          const catMeta = `${cat.slug} - #${cat.sort_order}`;
           return (
             <div
               key={cat.id}
