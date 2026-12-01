@@ -1,5 +1,6 @@
 import { BrandStripSection } from '@/components/home/BrandStripSection';
 import { CategorySection } from '@/components/home/CategorySection';
+import { CuratedCollectionsStrip } from '@/components/home/CuratedCollectionsStrip';
 import { FeaturedProductsSection } from '@/components/home/FeaturedProductsSection';
 import { HeroSlider } from '@/components/home/HeroSlider';
 import { OffersSection } from '@/components/home/OffersSection';
@@ -29,10 +30,11 @@ export default async function HomePage() {
   return (
     <>
       <HeroSlider slides={slides} />
-      <ShopHighlightsStrip />
       <CategorySection categories={categories} />
       <OffersSection offers={offers} />
+      <CuratedCollectionsStrip />
       <FeaturedProductsSection products={products} />
+      <ShopHighlightsStrip />
       <ShowroomSection showroom={showroom} />
       <BrandStripSection brands={brands} />
     </>
