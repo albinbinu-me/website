@@ -55,20 +55,32 @@ export function OffersSection({ offers }: OffersSectionProps) {
               href={leadOffer.ctaHref}
               className="relative block aspect-[4/3] w-full sm:aspect-[21/9]"
             >
-              <Image
-                src={leadOffer.desktopBanner}
-                alt={leadOffer.bannerAlt}
-                fill
-                sizes="(max-width: 1280px) 100vw, 1280px"
-                className="hidden object-cover transition-transform duration-700 group-hover:scale-[1.02] sm:block"
-              />
-              <Image
-                src={leadOffer.mobileBanner || leadOffer.desktopBanner}
-                alt={leadOffer.bannerAlt}
-                fill
-                sizes="100vw"
-                className="object-cover transition-transform duration-700 group-hover:scale-[1.02] sm:hidden"
-              />
+              {leadOffer.mobileBanner && leadOffer.mobileBanner !== leadOffer.desktopBanner ? (
+                <>
+                  <Image
+                    src={leadOffer.desktopBanner}
+                    alt={leadOffer.bannerAlt}
+                    fill
+                    sizes="(max-width: 1280px) 100vw, 1280px"
+                    className="hidden object-cover transition-transform duration-700 group-hover:scale-[1.02] sm:block"
+                  />
+                  <Image
+                    src={leadOffer.mobileBanner}
+                    alt={leadOffer.bannerAlt}
+                    fill
+                    sizes="(max-width: 639px) 100vw, 1280px"
+                    className="object-cover transition-transform duration-700 group-hover:scale-[1.02] sm:hidden"
+                  />
+                </>
+              ) : (
+                <Image
+                  src={leadOffer.desktopBanner}
+                  alt={leadOffer.bannerAlt}
+                  fill
+                  sizes="(max-width: 1280px) 100vw, 1280px"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+              )}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent sm:bg-gradient-to-r sm:from-black/80 sm:via-black/40 sm:to-transparent"
@@ -112,20 +124,32 @@ export function OffersSection({ offers }: OffersSectionProps) {
                 className="group relative overflow-hidden rounded-3xl border border-[#e8e8ed] bg-[#111113] shadow-xs transition-all duration-300 hover:shadow-md"
               >
                 <Link href={offer.ctaHref} className="relative block aspect-[16/9] w-full">
-                  <Image
-                    src={offer.desktopBanner}
-                    alt={offer.bannerAlt}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    className="hidden object-cover transition-transform duration-700 group-hover:scale-105 sm:block"
-                  />
-                  <Image
-                    src={offer.mobileBanner || offer.desktopBanner}
-                    alt={offer.bannerAlt}
-                    fill
-                    sizes="100vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-105 sm:hidden"
-                  />
+                  {offer.mobileBanner && offer.mobileBanner !== offer.desktopBanner ? (
+                    <>
+                      <Image
+                        src={offer.desktopBanner}
+                        alt={offer.bannerAlt}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        className="hidden object-cover transition-transform duration-700 group-hover:scale-105 sm:block"
+                      />
+                      <Image
+                        src={offer.mobileBanner}
+                        alt={offer.bannerAlt}
+                        fill
+                        sizes="(max-width: 639px) 100vw, 50vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105 sm:hidden"
+                      />
+                    </>
+                  ) : (
+                    <Image
+                      src={offer.desktopBanner}
+                      alt={offer.bannerAlt}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  )}
                   <div
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent"

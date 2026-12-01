@@ -31,6 +31,9 @@ export function HeroSlider({ slides = [...content.hero.slides] }: HeroSliderProp
   }
 
   const counterText = `${String(safeIndex + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+  const hasDistinctMobileImage = Boolean(
+    currentSlide.mobileImage && currentSlide.mobileImage !== currentSlide.desktopImage,
+  );
 
   function handlePrev() {
     setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
@@ -53,26 +56,41 @@ export function HeroSlider({ slides = [...content.hero.slides] }: HeroSliderProp
           {/* Primary Editorial Hero Carousel (~68%) */}
           <div className="relative overflow-hidden rounded-2xl border border-[#e5e7eb] bg-[#111113] shadow-xs lg:col-span-8">
             <div className="relative aspect-[16/11] w-full sm:aspect-[16/9] lg:h-[440px] lg:aspect-auto">
-              <Image
-                key={currentSlide.desktopImage}
-                src={currentSlide.desktopImage}
-                alt={currentSlide.imageAlt}
-                fill
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="hidden object-cover object-right transition-opacity duration-500 sm:block"
-                loading="eager"
-                priority
-              />
-              <Image
-                key={currentSlide.mobileImage || currentSlide.desktopImage}
-                src={currentSlide.mobileImage || currentSlide.desktopImage}
-                alt={currentSlide.imageAlt}
-                fill
-                sizes="100vw"
-                className="object-cover object-center transition-opacity duration-500 sm:hidden"
-                loading="eager"
-                priority
-              />
+              {hasDistinctMobileImage ? (
+                <>
+                  <Image
+                    key={`desktop-${currentSlide.id}`}
+                    src={currentSlide.desktopImage}
+                    alt={currentSlide.imageAlt}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 66vw"
+                    className="hidden object-cover object-right transition-opacity duration-500 sm:block"
+                    loading="eager"
+                    priority
+                  />
+                  <Image
+                    key={`mobile-${currentSlide.id}`}
+                    src={currentSlide.mobileImage || currentSlide.desktopImage}
+                    alt={currentSlide.imageAlt}
+                    fill
+                    sizes="(max-width: 639px) 100vw, 66vw"
+                    className="object-cover object-center transition-opacity duration-500 sm:hidden"
+                    loading="eager"
+                    priority
+                  />
+                </>
+              ) : (
+                <Image
+                  key={`slide-${currentSlide.id}`}
+                  src={currentSlide.desktopImage}
+                  alt={currentSlide.imageAlt}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover object-center transition-opacity duration-500 sm:object-right"
+                  loading="eager"
+                  priority
+                />
+              )}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10 sm:bg-gradient-to-r sm:from-black/85 sm:via-black/40 sm:to-transparent"
