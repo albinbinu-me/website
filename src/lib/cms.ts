@@ -227,24 +227,42 @@ export async function getActiveOffersFromCms(now: Date = new Date()): Promise<Of
       [isoNow],
     );
 
+    const sampleOfferBySlug = new Map(sampleOffers.map((item) => [item.slug, item]));
+
     if (res.rows.length > 0) {
-      return res.rows.map((row) => ({
-        id: String(row.id),
-        title: cleanLocationCopy(row.title),
-        slug: row.slug,
-        subtitle: cleanLocationCopy(row.subtitle),
-        badge: row.badge || content.home.offersEyebrow,
-        desktopBanner: row.desktop_banner || '/images/banners/banner-living-bundle.jpg',
-        mobileBanner: row.mobile_banner || '/images/banners/banner-living-bundle.jpg',
-        bannerAlt: cleanLocationCopy(row.title),
-        startDate: new Date(row.start_date).toISOString(),
-        endDate: new Date(row.end_date).toISOString(),
-        linkedProductSlugs: Array.isArray(row.linked_product_slugs_json)
-          ? row.linked_product_slugs_json
-          : [],
-        ctaLabel: row.cta_label || content.offersPage.viewOfferCta,
-        ctaHref: row.cta_link || `/offers/${row.slug}`,
-      }));
+      return res.rows.map((row) => {
+        const matchedOffer = sampleOfferBySlug.get(row.slug);
+        const hasCustomUpload = row.desktop_banner?.startsWith('/api/media/');
+        const resolvedDesktopBanner =
+          hasCustomUpload && row.desktop_banner
+            ? row.desktop_banner
+            : matchedOffer?.desktopBanner ||
+              (row.desktop_banner && !row.desktop_banner.startsWith('/images/placeholders/')
+                ? row.desktop_banner
+                : '/images/banners/banner-living-bundle.jpg');
+        const resolvedMobileBanner =
+          row.mobile_banner?.startsWith('/api/media/') && row.mobile_banner
+            ? row.mobile_banner
+            : matchedOffer?.mobileBanner || resolvedDesktopBanner;
+
+        return {
+          id: String(row.id),
+          title: cleanLocationCopy(row.title),
+          slug: row.slug,
+          subtitle: cleanLocationCopy(row.subtitle),
+          badge: row.badge || content.home.offersEyebrow,
+          desktopBanner: resolvedDesktopBanner,
+          mobileBanner: resolvedMobileBanner,
+          bannerAlt: matchedOffer?.bannerAlt || cleanLocationCopy(row.title),
+          startDate: new Date(row.start_date).toISOString(),
+          endDate: new Date(row.end_date).toISOString(),
+          linkedProductSlugs: Array.isArray(row.linked_product_slugs_json)
+            ? row.linked_product_slugs_json
+            : [],
+          ctaLabel: row.cta_label || content.offersPage.viewOfferCta,
+          ctaHref: row.cta_link || `/offers/${row.slug}`,
+        };
+      });
     }
 
     const totalRes = await dbQuery<{ count: string }>(
@@ -317,13 +335,40 @@ export async function getHeroSlidesFromCms(): Promise<HeroSlide[]> {
     );
     const slides = res.rows[0]?.hero_slides_json;
     if (Array.isArray(slides) && slides.length > 0) {
-      return slides.map((slide) => ({
-        ...slide,
-        eyebrow: cleanLocationCopy(slide.eyebrow),
-        title: cleanLocationCopy(slide.title),
-        subtitle: cleanLocationCopy(slide.subtitle),
-        imageAlt: cleanLocationCopy(slide.imageAlt),
-      }));
+      const defaultById = new Map(content.hero.slides.map((item) => [item.id, item]));
+      const merged = slides.map((slide) => {
+        const matched = defaultById.get(slide.id);
+        const hasCustomUpload = slide.desktopImage?.startsWith('/api/media/');
+        const usesLegacyLocalAsset =
+          !hasCustomUpload &&
+          (!slide.desktopImage ||
+            slide.desktopImage.startsWith('/images/products/') ||
+            slide.desktopImage.startsWith('/images/placeholders/'));
+        const desktopImage =
+          usesLegacyLocalAsset && matched ? matched.desktopImage : slide.desktopImage;
+        const mobileImage =
+          usesLegacyLocalAsset && matched ? matched.mobileImage : slide.mobileImage || desktopImage;
+
+        return {
+          ...slide,
+          eyebrow: cleanLocationCopy(slide.eyebrow),
+          title: cleanLocationCopy(slide.title),
+          subtitle: cleanLocationCopy(slide.subtitle),
+          desktopImage,
+          mobileImage,
+          imageAlt: cleanLocationCopy(
+            matched && usesLegacyLocalAsset ? matched.imageAlt : slide.imageAlt,
+          ),
+        };
+      });
+
+      const seenIds = new Set(merged.map((item) => item.id));
+      for (const fallbackSlide of content.hero.slides) {
+        if (!seenIds.has(fallbackSlide.id)) {
+          merged.push(fallbackSlide);
+        }
+      }
+      return merged;
     }
   } catch {
     // Fallback to content.hero.slides

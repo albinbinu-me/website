@@ -146,7 +146,7 @@ export const content = {
         eyebrow: 'Signature Collection',
         title: 'Serene Buddha idols & handcrafted metal curios.',
         subtitle:
-          'Compare finishes, textures, and proportions in person — from gilded white Buddha sculptures to welded vintage automobile collectibles.',
+          'Compare finishes and textures in person — from gilded Buddha sculptures to vintage metal collectibles.',
         ctaLabel: 'Explore Collection',
         ctaHref: '/products?category=buddha',
         secondaryCtaLabel: 'Enquire on WhatsApp',
@@ -158,12 +158,44 @@ export const content = {
         isPlaceholder: false,
       },
       {
+        id: 'hero-clocks-mirrors',
+        eyebrow: 'Wall Art & Timepieces',
+        title: 'Statement gold clocks & sculptural wall mirrors.',
+        subtitle:
+          'Elevate living room feature walls with Solar Quartz sunburst dials, hammered brass mirrors, and canvas art.',
+        ctaLabel: 'Shop Clocks & Mirrors',
+        ctaHref: '/products?category=clocks',
+        secondaryCtaLabel: 'Explore Mirrors',
+        secondaryCtaHref: '/products?category=mirrors',
+        desktopImage: '/images/banners/hero-clocks-wall-art.jpg',
+        mobileImage: '/images/banners/hero-clocks-wall-art.jpg',
+        imageAlt:
+          'Sculptural hammered brass wall mirror, gold sunburst wall clock, and neutral canvas art at Mall of Decor',
+        isPlaceholder: false,
+      },
+      {
+        id: 'hero-lamps-fountains',
+        eyebrow: 'Warm Lighting & Zen',
+        title: 'Ambient table lamps & soothing LED fountains.',
+        subtitle:
+          'Pair warm rattan and driftwood bedside lamps with whispering slate cascade fountains crafted for calm evenings.',
+        ctaLabel: 'Browse Lamps & Fountains',
+        ctaHref: '/products?category=lamps',
+        secondaryCtaLabel: 'View Fountains',
+        secondaryCtaHref: '/products?category=fountains',
+        desktopImage: '/images/banners/hero-lamps-fountains.jpg',
+        mobileImage: '/images/banners/hero-lamps-fountains.jpg',
+        imageAlt:
+          'Tiered slate LED indoor fountain next to woven rattan sphere lamp and driftwood table lamp',
+        isPlaceholder: false,
+      },
+      {
         id: 'hero-greenery',
         eyebrow: 'Balcony & Interior Styling',
-        title: 'High-density artificial grass & sculptural vases.',
+        title: 'High-density artificial grass & vertical gardens.',
         subtitle:
-          'Low-maintenance turf rolls, ceramic vases, and indoor greens curated for homes, balconies, and commercial spaces in Calicut.',
-        ctaLabel: 'Shop Grass & Vases',
+          'Low-maintenance 30mm–50mm turf rolls, drain cells, and botanical green wall panels stocked in Kottoli.',
+        ctaLabel: 'Shop Grass & Planters',
         ctaHref: '/products?category=grass',
         secondaryCtaLabel: 'View Active Offers',
         secondaryCtaHref: '/offers',
