@@ -55,16 +55,15 @@ export const content = {
   brand: {
     name: 'Mall of Decor',
     shortName: 'MOD',
-    tagline: 'Curated Home Decor & Interior Accents in Kottoli, Calicut',
+    tagline: 'Curated Home Decor & Interior Accents — Mavoor Road - Kottoli Kozhikode',
     logoPath: '/images/logo.png',
     logoAlt: 'Mall of Decor logo',
     domain: 'https://mallofdecor.in',
   },
 
   contact: {
-    // TODO: Confirm exact building/street address, phone number, WhatsApp digits, and hours in site.ts or /admin
-    addressLine1: 'Kottoli, Kozhikode (Calicut), Kerala',
-    cityStatePin: 'Kottoli, Kozhikode (Calicut), Kerala',
+    addressLine1: 'Mavoor Road - Kottoli Kozhikode',
+    cityStatePin: 'Mavoor Road - Kottoli Kozhikode',
     phoneDisplay: 'Call Showroom (Kottoli)',
     phoneHref: 'tel:+918714170666',
     whatsappDigits: '918714170666',
@@ -97,7 +96,7 @@ export const content = {
     callCta: 'Call Showroom',
     whatsappCta: 'WhatsApp',
     announcementText:
-      'Mall of Decor | Mavoor road Kottoli, Calicut | Visit our showroom or enquire directly on WhatsApp',
+      'Mall of Decor | Mavoor Road - Kottoli Kozhikode | Visit our showroom or enquire directly on WhatsApp',
     links: [
       { label: 'Home', href: '/' },
       { label: 'Products', href: '/products' },
@@ -115,17 +114,18 @@ export const content = {
     slides: [
       {
         id: 'hero-showroom',
-        eyebrow: 'Mall of Decor • Kottoli, Calicut',
+        eyebrow: 'Mall of Decor • Mavoor Road - Kottoli Kozhikode',
         title: 'Thoughtful accents for modern Kerala homes.',
         subtitle:
-          'Explore handcrafted wall clocks, serene Buddha idols, metal curios, ceramic vases, and lush artificial turf at our Kottoli showroom.',
+          'Explore handcrafted wall clocks, serene Buddha idols, metal curios, ceramic vases, and lush artificial turf at our Mavoor Road - Kottoli Kozhikode showroom.',
         ctaLabel: 'Browse Products',
         ctaHref: '/products',
         secondaryCtaLabel: 'Visit Showroom',
         secondaryCtaHref: '/contact',
         desktopImage: '/images/products/clock-solar-world-map.jpg',
         mobileImage: '/images/products/clock-solar-world-map.jpg',
-        imageAlt: 'Solar Quartz world map wall clock at Mall of Decor Kottoli',
+        imageAlt:
+          'Solar Quartz world map wall clock at Mall of Decor, Mavoor Road - Kottoli Kozhikode',
         isPlaceholder: false,
       },
       {
@@ -168,8 +168,8 @@ export const content = {
         subtitle: 'Clocks, lamps, drain cells, wood craft, vertical plants, turf & more',
       },
       {
-        title: 'Inspect In-Store at Kottoli',
-        subtitle: 'Compare textures, finishes, and scale before you choose',
+        title: 'Visit Mavoor Road - Kottoli',
+        subtitle: 'Compare textures, finishes, and scale at our Kozhikode showroom',
       },
       {
         title: 'Instant WhatsApp Pricing',
@@ -185,10 +185,11 @@ export const content = {
     categoriesSubtitle:
       'Nineteen home decor & home improvement departments stocked in our showroom.',
     categoriesViewAll: 'View All Products',
-    offersEyebrow: 'Limited-Time Showroom Deals',
-    offersTitle: 'Current Offers',
-    offersSubtitle: 'Seasonal value bundles and showroom specials active right now.',
-    offersViewAll: 'All Offers',
+    offersEyebrow: 'Showroom Offers & Events',
+    offersTitle: 'New Offers & Events',
+    offersSubtitle:
+      'Explore featured banner promotions, seasonal decor bundles, and in-store styling events at Mavoor Road - Kottoli Kozhikode.',
+    offersViewAll: 'All Offers & Events',
     featuredEyebrow: 'Mall of Decor Selections',
     featuredTitle: 'Shop Home Improvement & Decor',
     featuredSubtitle:
@@ -200,16 +201,17 @@ export const content = {
       { id: 'home_improvement', label: 'Wall, Mirror & Turf' },
       { id: 'statement', label: 'Idols & Fountains' },
     ],
-    showroomEyebrow: 'Visit Us in Calicut',
-    showroomTitle: 'Experience every piece in person at Kottoli.',
+    showroomEyebrow: 'Visit Us in Kozhikode',
+    showroomTitle: 'Experience every piece in person at Mavoor Road - Kottoli Kozhikode.',
     showroomSubtitle:
       'See finishes, textures, and proportions up close. Our team helps you match pieces to your walls, lighting, and rooms.',
     showroomDirectionsCta: 'Open in Google Maps',
     showroomContactCta: 'Send an Enquiry',
     showroomExteriorImage: '/images/placeholders/showroom-exterior.svg',
-    showroomExteriorAlt: 'Mall of Decor showroom exterior in Kottoli, Calicut',
+    showroomExteriorAlt: 'Mall of Decor showroom exterior at Mavoor Road - Kottoli Kozhikode',
     showroomInteriorImage: '/images/placeholders/showroom-interior.svg',
-    showroomInteriorAlt: 'Mall of Decor showroom interior display in Kottoli, Calicut',
+    showroomInteriorAlt:
+      'Mall of Decor showroom interior display at Mavoor Road - Kottoli Kozhikode',
     brandsEyebrow: 'Trusted Makers',
     brandsTitle: 'Featured Brands & Craft Houses',
     brandsSubtitle: 'Carefully sourced decor lines built for lasting finish and everyday elegance.',
@@ -467,6 +469,7 @@ export const content = {
     featuredBadge: 'Featured',
     availableBadge: 'In Stock',
     soldOutBadge: 'Sold Out',
+    discountSuffix: '% OFF',
     currencySymbol: '₹',
     mrpLabel: 'MRP',
     enquireForPrice: 'Enquire for Price',
@@ -494,14 +497,14 @@ export const content = {
     whatsappMessageUrlPrefix: 'Link:',
     whatsappMessageClosing: 'Please share availability and showroom pricing.',
     showroomNote:
-      'Available to inspect in person at our Kottoli, Calicut showroom. Call or WhatsApp to reserve or request more photos.',
+      'Available to inspect in person at our Mavoor Road - Kottoli Kozhikode showroom. Call or WhatsApp to reserve or request more photos.',
   },
 
   offersPage: {
-    eyebrow: 'Showroom Promotions',
-    title: 'Current Offers',
+    eyebrow: 'Showroom Promotions & Events',
+    title: 'New Offers & Showroom Events',
     subtitle:
-      'Active seasonal offers at Mall of Decor, Kottoli. Expired promotions are automatically archived.',
+      'Active seasonal offers, festival bundles, and in-store showcase events at Mall of Decor, Mavoor Road - Kottoli Kozhikode.',
     activeUntilPrefix: 'Valid until',
     viewOfferCta: 'View Offer Details',
     linkedProductsHeading: 'Featured Products in This Offer',
@@ -516,7 +519,7 @@ export const content = {
     eyebrow: 'Inside Mall of Decor',
     title: 'Showroom & Collection Gallery',
     subtitle:
-      'A closer look at our Kottoli displays, clocks, idols, curios, turf, and ceramic accents.',
+      'A closer look at our Mavoor Road - Kottoli Kozhikode displays, clocks, lamps, idols, curios, turf, and ceramic accents.',
     allFilterLabel: 'All Photos',
     closeLightboxLabel: 'Close photo preview',
     items: [
@@ -642,10 +645,10 @@ export const content = {
       },
       {
         id: 'gal-showroom-wide',
-        title: 'Kottoli Showroom Floor',
+        title: 'Mavoor Road - Kottoli Showroom Floor',
         category: 'Showroom',
         image: '/images/placeholders/showroom-interior.svg',
-        imageAlt: 'Mall of Decor showroom interior layout in Kottoli',
+        imageAlt: 'Mall of Decor showroom interior layout at Mavoor Road - Kottoli Kozhikode',
         isPlaceholder: false,
       },
     ] satisfies GalleryItem[],
@@ -653,11 +656,11 @@ export const content = {
 
   aboutPage: {
     eyebrow: 'Our Story',
-    title: 'Designed for warm, memorable spaces in Calicut.',
-    lead: 'Mall of Decor brings together nineteen categories of interior accents under one roof in Kottoli — making it effortless for homeowners, architects, and gift buyers to discover pieces in person.',
+    title: 'Designed for warm, memorable spaces in Kozhikode.',
+    lead: 'Mall of Decor brings together nineteen categories of interior accents under one roof at Mavoor Road - Kottoli Kozhikode — making it effortless for homeowners, architects, and gift buyers to discover pieces in person.',
     storyHeading: 'Why we built Mall of Decor',
     storyParagraphs: [
-      'Home decor looks very different on a phone screen than it does under natural light. We opened Mall of Decor in Kottoli, Calicut so families and designers can compare finishes, weights, textures, and scale before choosing the right piece for their living room, entryway, or balcony.',
+      'Home decor looks very different on a phone screen than it does under natural light. We opened Mall of Decor at Mavoor Road - Kottoli Kozhikode so families and designers can compare finishes, weights, textures, and scale before choosing the right piece for their living room, entryway, or balcony.',
       'From architectural wall clocks and serene Buddha sculptures to Islamic wall calligraphy, indoor fountains, planters, and realistic artificial turf, every shelf is curated for balanced craft and lasting visual calm.',
     ],
     valuesHeading: 'What guides our curation',
@@ -665,7 +668,7 @@ export const content = {
       {
         title: 'See Before You Choose',
         description:
-          'Every piece in our catalog can be experienced up close at our Kottoli showroom with personal guidance from our team.',
+          'Every piece in our catalog can be experienced up close at our Mavoor Road - Kottoli Kozhikode showroom with personal guidance from our team.',
       },
       {
         title: 'Curated Across 19 Categories',
@@ -678,7 +681,7 @@ export const content = {
           'No automated carts or guesswork — message us on WhatsApp or call the showroom for instant stock checks, pricing, and room advice.',
       },
     ] satisfies StoreValue[],
-    photosHeading: 'Inside the Kottoli Showroom',
+    photosHeading: 'Inside Our Mavoor Road - Kottoli Kozhikode Showroom',
   },
 
   contactPage: {
@@ -723,14 +726,14 @@ export const content = {
 
   footer: {
     aboutSummary:
-      'Curated home decor showroom in Kottoli, Calicut — wall clocks, metal decor, Buddha idols, Islamic wall art, artificial grass, vases, and fountains.',
+      'Curated home decor showroom at Mavoor Road - Kottoli Kozhikode — wall clocks, lamps, metal decor, Buddha idols, wood craft, drain cells, artificial grass, vertical wall plants, vases, and fountains.',
     quickLinksHeading: 'Explore',
     categoriesHeading: 'Popular Categories',
     visitHeading: 'Showroom',
     followHeading: 'Connect',
     whatsappDirectCta: 'Chat on WhatsApp',
     copyrightPrefix: '©',
-    copyrightSuffix: 'Mall of Decor, Kottoli, Calicut. All rights reserved.',
+    copyrightSuffix: 'Mall of Decor, Mavoor Road - Kottoli Kozhikode. All rights reserved.',
     noCheckoutNote: 'Showroom Showcase • Direct Enquiry Only',
   },
 
@@ -936,27 +939,15 @@ export const content = {
     visitors: {
       heading: 'Visitors, Request Logs & IP Blocking',
       subtitle:
-        'Monitor visitors, customer requests, and blocked /admin access attempts. Block spamming IPs across the entire site for 20 minutes.',
+        'Monitor visitors, customer requests, and /admin visits. Block spamming IPs across the entire site and forms for 20 minutes.',
       statTotalLogs: 'Logged Requests',
-      statAdminBlocked: 'Blocked /admin Hits',
       statEnquiryRequests: 'Enquiry Requests',
+      statAdminVisits: '/admin Visits',
       statActiveBlocks: 'Active 20m Blocks',
-      allowedHostsHeading: 'Django-Style Allowed Hosts & Admin Access',
-      allowedHostsHint:
-        'Only requests matching ADMIN_ALLOWED_HOSTS or an Allowed Admin IP can load /admin; all other visitors receive 403 Forbidden.',
-      allowedHostsLabel: 'Site ALLOWED_HOSTS',
-      adminHostsLabel: 'ADMIN_ALLOWED_HOSTS',
       currentIpLabel: 'Your Current IP',
-      allowCurrentIpBtn: 'Allow My Current IP',
-      addAllowedIpPlaceholder: 'Trusted admin IP (e.g. 203.0.113.10)',
-      addAllowedIpLabelPlaceholder: 'Device / Office label',
-      addAllowedIpBtn: 'Add Allowed IP',
-      removeAllowedBtn: 'Remove',
-      noAllowedIps:
-        'No extra database-allowed admin IPs added yet (using ADMIN_ALLOWED_HOSTS / ADMIN_ALLOWED_IPS env rules).',
       blockedIpsHeading: '20-Minute Blocked IPs (Site & Forms)',
       blockIpPlaceholder: 'IP address to block (20 mins)',
-      blockReasonPlaceholder: 'Reason (e.g. Enquiry spam / /admin probing)',
+      blockReasonPlaceholder: 'Reason (e.g. Enquiry spam / abuse)',
       blockFor20mBtn: 'Block 20 Mins',
       unblockBtn: 'Unblock',
       noBlockedIps: 'No IPs are currently blocked.',
@@ -964,69 +955,68 @@ export const content = {
       clearLogsBtn: 'Clear Logs',
       filterAll: 'All Traffic',
       filterVisits: 'Page Visits',
-      filterAdminBlocked: 'Blocked /admin',
       filterEnquiries: 'Enquiries',
+      filterAdminVisits: '/admin Visits',
       filterBlockedHits: 'IP Blocked',
       searchLogsPlaceholder: 'Filter by IP or URL path...',
       blockThisIpBtn: 'Block 20m',
       blockedBadge: 'Blocked',
-      allowThisIpBtn: 'Allow /admin',
       hitsSuffix: 'hits',
       expiresPrefix: 'Until',
       noLogs: 'No matching visitor logs recorded yet.',
       eventVisit: 'Visit',
-      eventAdminBlocked: 'Blocked /admin',
-      eventAdminAccess: 'Admin Access',
+      eventAdminAccess: '/admin Visit',
       eventEnquiry: 'Enquiry',
       eventBlockedIp: 'IP Blocked',
     },
   },
 
   seo: {
-    titleTemplate: '%s | Mall of Decor — Kottoli, Calicut',
-    defaultTitle: 'Mall of Decor | Home Decor Showroom in Kottoli, Calicut',
+    titleTemplate: '%s | Mall of Decor — Mavoor Road - Kottoli Kozhikode',
+    defaultTitle: 'Mall of Decor | Home Decor Showroom — Mavoor Road - Kottoli Kozhikode',
     defaultDescription:
-      'Discover curated wall clocks, metal decor, Buddha idols, Islamic decor, paintings, artificial grass, vases, and fountains at Mall of Decor, Kottoli, Kozhikode.',
+      'Discover curated wall clocks, lamps, wood craft, metal decor, Buddha idols, Islamic decor, paintings, drain cells, artificial grass, vertical wall plants, vases, and fountains at Mall of Decor, Mavoor Road - Kottoli Kozhikode.',
     keywords: [
       'Mall of Decor',
+      'Home decor Mavoor Road Kozhikode',
       'Home decor Kottoli',
       'Home decor Calicut',
       'Home decor Kozhikode',
-      'Wall clocks Calicut',
-      'Artificial grass Kozhikode',
-      'Buddha idols Calicut',
-      'Vases and metal curios Kerala',
+      'Wall clocks Kozhikode',
+      'Artificial grass and drain cell Kozhikode',
+      'Buddha idols Kozhikode',
+      'Lamps vases and wood craft Kerala',
     ],
     pages: {
       home: {
-        title: 'Mall of Decor | Curated Home Decor in Kottoli, Calicut',
+        title: 'Mall of Decor | Home Decor & Improvement — Mavoor Road - Kottoli Kozhikode',
         description:
-          'Explore clocks, metal decor, Buddha idols, Islamic art, paintings, artificial grass, vases, and fountains at Mall of Decor in Kottoli, Calicut.',
+          'Explore 19 curated home decor & improvement departments at Mall of Decor, Mavoor Road - Kottoli Kozhikode.',
       },
       products: {
         title: 'Products Catalog',
         description:
-          'Browse all 14 home decor categories stocked at Mall of Decor, Kottoli, Calicut. Enquire directly on WhatsApp or by phone.',
+          'Browse all 19 home decor departments stocked at Mall of Decor, Mavoor Road - Kottoli Kozhikode. Enquire directly on WhatsApp or by phone.',
       },
       offers: {
-        title: 'Current Showroom Offers',
+        title: 'New Offers & Showroom Events',
         description:
-          'View active seasonal offers and decor deals at Mall of Decor, Kottoli, Calicut.',
+          'View active seasonal banner offers and in-store showcase events at Mall of Decor, Mavoor Road - Kottoli Kozhikode.',
       },
       gallery: {
         title: 'Showroom Gallery',
         description:
-          'Tour photos of Mall of Decor Kottoli — wall clocks, ceramic vases, Buddha idols, vintage metal curios, and artificial grass.',
+          'Tour photos of Mall of Decor, Mavoor Road - Kottoli Kozhikode — wall clocks, lamps, ceramic vases, Buddha idols, vintage metal curios, and artificial grass.',
       },
       about: {
         title: 'About Mall of Decor',
         description:
-          'Learn about Mall of Decor in Kottoli, Calicut — our curation philosophy, 14 decor departments, and in-store experience.',
+          'Learn about Mall of Decor at Mavoor Road - Kottoli Kozhikode — our curation philosophy, 19 decor departments, and in-store showroom experience.',
       },
       contact: {
         title: 'Contact & Showroom Directions',
         description:
-          'Visit Mall of Decor in Kottoli, Calicut or send a product enquiry via form, WhatsApp, or phone.',
+          'Visit Mall of Decor at Mavoor Road - Kottoli Kozhikode or send a product enquiry via form, WhatsApp, or phone.',
       },
     },
   },

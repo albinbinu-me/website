@@ -463,7 +463,6 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
           <AdminVisitorsSecurityTab
             logs={overview.visitorLogs ?? []}
             blockedIps={overview.blockedIps ?? []}
-            allowedIps={overview.allowedIps ?? []}
             securityMeta={overview.securityMeta ?? null}
             onRefresh={loadOverview}
           />

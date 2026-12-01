@@ -83,7 +83,16 @@ export function HeroSlider({ slides = [...content.hero.slides] }: HeroSliderProp
                   alt={currentSlide.imageAlt}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover transition-all duration-700"
+                  className="hidden object-cover transition-all duration-700 sm:block"
+                  loading="eager"
+                  priority
+                />
+                <Image
+                  src={currentSlide.mobileImage || currentSlide.desktopImage}
+                  alt={currentSlide.imageAlt}
+                  fill
+                  sizes="100vw"
+                  className="object-cover transition-all duration-700 sm:hidden"
                   loading="eager"
                   priority
                 />

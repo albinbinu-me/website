@@ -574,7 +574,7 @@ const baseProducts: ProductItem[] = [
     shortDescription:
       'Moisture-resistant subtle woven linen wallpaper roll ideal for bedrooms and TV feature walls.',
     description:
-      'Durable wipe-clean PVC surface suited for Kerala humidity. Visit Nellikode to browse over 200 physical wallpaper swatch books.',
+      'Durable wipe-clean PVC surface suited for Kerala humidity. Visit Mavoor Road - Kottoli Kozhikode to browse over 200 physical wallpaper swatch books.',
     specs: [
       { label: 'Roll Coverage', value: 'Approx. 57 sq. ft. (0.53m × 10m)' },
       { label: 'Material', value: 'Non-Woven Backed Textured PVC' },
@@ -768,13 +768,13 @@ export const sampleOffers: OfferItem[] = [
   },
   {
     id: 'offer-balcony-turf',
-    title: 'Balcony & Terrace Turf Makeover Offer',
+    title: 'Balcony, Drain Cell & Turf Makeover Event',
     slug: 'balcony-terrace-turf-makeover',
     subtitle:
-      'Special per-sq-ft pricing at Nellikode on artificial grass turf rolls plus matching planter pots and outdoor accents.',
-    badge: 'Seasonal Deal',
+      'Special per-sq-ft pricing at Mavoor Road - Kottoli Kozhikode on HDPE 30mm–50mm artificial grass, 20mm/25mm drain cells, and outdoor planters.',
+    badge: 'Store Event',
     desktopBanner: '/images/products/grass-turf-closeup.jpg',
-    mobileBanner: '/images/products/grass-turf-closeup.jpg',
+    mobileBanner: '/images/products/grass-turf-edge.jpg',
     bannerAlt: 'Balcony and terrace artificial grass turf offer banner',
     startDate: '2026-01-01T00:00:00.000Z',
     endDate: '2027-06-30T23:59:59.000Z',
@@ -782,10 +782,31 @@ export const sampleOffers: OfferItem[] = [
       'premium-natural-look-artificial-grass-turf',
       'vertical-green-wall-foliage-mat',
       'fluted-matte-fiberstone-planter-pots-set',
-      'handcrafted-metal-vintage-jeep-curio',
+      'drain-cell-20mm-hdpe-interlocking-mat',
     ],
-    ctaLabel: 'View Turf Offer',
+    ctaLabel: 'View Event Deal',
     ctaHref: '/offers/balcony-terrace-turf-makeover',
+  },
+  {
+    id: 'event-lighting-tabletop-showcase',
+    title: 'Ambient Lighting & Wooden Craft Showcase',
+    slug: 'ambient-lighting-woodcraft-showcase',
+    subtitle:
+      'Discover warm bedside lamps, bonsai LED trees, carved wood candle stands, and curated tabletop accents at our Kozhikode showroom.',
+    badge: 'New Arrival Event',
+    desktopBanner: '/images/products/lamp-zen-petal-driftwood.jpg',
+    mobileBanner: '/images/products/lamp-rattan-sphere-bedside.jpg',
+    bannerAlt: 'Ambient lighting and wood craft showcase event banner',
+    startDate: '2026-01-01T00:00:00.000Z',
+    endDate: '2027-08-31T23:59:59.000Z',
+    linkedProductSlugs: [
+      'zen-flower-petal-driftwood-desk-lamp',
+      'woven-rattan-sphere-curved-bed-lamp',
+      'golden-fairy-light-bonsai-table-lamp',
+      'carved-wood-ring-candle-holder-trio',
+    ],
+    ctaLabel: 'Explore Showcase',
+    ctaHref: '/offers/ambient-lighting-woodcraft-showcase',
   },
   {
     id: 'offer-expired-sample',

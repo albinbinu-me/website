@@ -1,15 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requirePortalRole } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
-import {
-  getAdminAllowedHosts,
-  getAllowedHosts,
-  getClientIp,
-  getRequestHost,
-  type AllowedIpEntry,
-  type BlockedIpEntry,
-  type VisitorLogEntry,
-} from '@/lib/security';
+import { getClientIp, type BlockedIpEntry, type VisitorLogEntry } from '@/lib/security';
 
 export async function GET(request: Request) {
   const user = await requirePortalRole(['admin', 'editor']);
@@ -43,16 +35,10 @@ export async function GET(request: Request) {
     [];
   let visitorLogs: VisitorLogEntry[] = [];
   let blockedIps: BlockedIpEntry[] = [];
-  let allowedIps: AllowedIpEntry[] = [];
-  let securityMeta: {
-    currentIp: string;
-    currentHost: string;
-    allowedHosts: string[];
-    adminAllowedHosts: string[];
-  } | null = null;
+  let securityMeta: { currentIp: string } | null = null;
 
   if (user.role === 'admin') {
-    const [usersRes, logsRes, blockedRes, allowedRes] = await Promise.all([
+    const [usersRes, logsRes, blockedRes] = await Promise.all([
       dbQuery<{
         id: number;
         name: string;
@@ -72,21 +58,12 @@ export async function GET(request: Request) {
          WHERE blocked_until > NOW()
          ORDER BY blocked_until DESC`,
       ),
-      dbQuery<AllowedIpEntry>(
-        `SELECT id, ip, label, created_at::text
-         FROM portal_allowed_ips
-         ORDER BY id DESC`,
-      ),
     ]);
     users = usersRes.rows;
     visitorLogs = logsRes.rows;
     blockedIps = blockedRes.rows;
-    allowedIps = allowedRes.rows;
     securityMeta = {
       currentIp: getClientIp(request.headers),
-      currentHost: getRequestHost(request.headers),
-      allowedHosts: getAllowedHosts(),
-      adminAllowedHosts: getAdminAllowedHosts(),
     };
   }
 
@@ -104,7 +81,6 @@ export async function GET(request: Request) {
       users,
       visitorLogs,
       blockedIps,
-      allowedIps,
       securityMeta,
     },
     { status: 200 },

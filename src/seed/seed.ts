@@ -145,7 +145,9 @@ export async function seedDatabase() {
          (title, slug, subtitle, badge, desktop_banner, mobile_banner, start_date, end_date, linked_product_slugs_json, cta_label, cta_link)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
        ON CONFLICT (slug) DO UPDATE
-       SET desktop_banner = CASE WHEN portal_offers.desktop_banner LIKE '/images/placeholders/%' THEN EXCLUDED.desktop_banner ELSE portal_offers.desktop_banner END,
+       SET title = CASE WHEN portal_offers.title ILIKE '%Nellikode%' THEN EXCLUDED.title ELSE portal_offers.title END,
+           subtitle = CASE WHEN portal_offers.subtitle ILIKE '%Nellikode%' THEN EXCLUDED.subtitle ELSE portal_offers.subtitle END,
+           desktop_banner = CASE WHEN portal_offers.desktop_banner LIKE '/images/placeholders/%' THEN EXCLUDED.desktop_banner ELSE portal_offers.desktop_banner END,
            mobile_banner = CASE WHEN portal_offers.mobile_banner LIKE '/images/placeholders/%' THEN EXCLUDED.mobile_banner ELSE portal_offers.mobile_banner END,
            linked_product_slugs_json = EXCLUDED.linked_product_slugs_json`,
       [
@@ -164,7 +166,7 @@ export async function seedDatabase() {
     );
   }
 
-  // 6. Seed/Clean Primary Showroom placeholder text
+  // 6. Seed/Clean Primary Showroom location to Mavoor Road - Kottoli Kozhikode
   const showroomCount = await dbQuery<{ count: string }>(
     'SELECT COUNT(*)::text AS count FROM portal_showrooms',
   );
@@ -173,7 +175,7 @@ export async function seedDatabase() {
       `INSERT INTO portal_showrooms (name, address, phone, whatsapp_digits, hours, map_link, is_primary)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
-        'Mall of Decor — Nellikode Showroom',
+        'Mall of Decor — Mavoor Road - Kottoli Kozhikode',
         content.contact.addressLine1,
         content.contact.phoneDisplay,
         content.contact.whatsappDigits,
@@ -185,18 +187,29 @@ export async function seedDatabase() {
   } else {
     await dbQuery(
       `UPDATE portal_showrooms
-       SET address = CASE WHEN address LIKE '%PLACEHOLDER%' THEN $1 ELSE address END,
+       SET name = CASE WHEN name ILIKE '%Nellikode%' OR name LIKE '%PLACEHOLDER%' THEN $4 ELSE name END,
+           address = CASE WHEN address ILIKE '%Nellikode%' OR address LIKE '%PLACEHOLDER%' OR address = 'Kottoli, Kozhikode (Calicut), Kerala' THEN $1 ELSE address END,
            phone = CASE WHEN phone LIKE '%PLACEHOLDER%' THEN $2 ELSE phone END,
            hours = CASE WHEN hours LIKE '%PLACEHOLDER%' THEN $3 ELSE hours END`,
-      [content.contact.addressLine1, content.contact.phoneDisplay, content.contact.hoursValue],
+      [
+        content.contact.addressLine1,
+        content.contact.phoneDisplay,
+        content.contact.hoursValue,
+        'Mall of Decor — Mavoor Road - Kottoli Kozhikode',
+      ],
     );
   }
 
-  // 7. Seed Site Settings
+  // 7. Seed Site Settings (replace any legacy Nellikode slide text on conflict)
   await dbQuery(
     `INSERT INTO portal_site_settings (id, hero_slides_json, featured_title, featured_subtitle)
      VALUES (1, $1::jsonb, $2, $3)
-     ON CONFLICT (id) DO NOTHING`,
+     ON CONFLICT (id) DO UPDATE
+     SET hero_slides_json = CASE
+       WHEN portal_site_settings.hero_slides_json::text ILIKE '%Nellikode%'
+       THEN EXCLUDED.hero_slides_json
+       ELSE portal_site_settings.hero_slides_json
+     END`,
     [
       JSON.stringify(content.hero.slides),
       content.home.featuredTitle,

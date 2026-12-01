@@ -115,18 +115,8 @@ export interface BlockedIpDto {
   created_at: string;
 }
 
-export interface AllowedIpDto {
-  id: number;
-  ip: string;
-  label: string;
-  created_at: string;
-}
-
 export interface SecurityMetaDto {
   currentIp: string;
-  currentHost: string;
-  allowedHosts: string[];
-  adminAllowedHosts: string[];
 }
 
 export interface OverviewPayload {
@@ -145,6 +135,5 @@ export interface OverviewPayload {
   users: PortalUserDto[];
   visitorLogs?: VisitorLogDto[];
   blockedIps?: BlockedIpDto[];
-  allowedIps?: AllowedIpDto[];
   securityMeta?: SecurityMetaDto | null;
 }

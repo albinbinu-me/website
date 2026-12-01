@@ -9,7 +9,6 @@ import {
   getClientIp,
   getRequestHost,
   getRequestLocation,
-  getSecuritySnapshot,
   recordVisitorEvent,
 } from '@/lib/security';
 
@@ -48,8 +47,7 @@ export async function POST(request: Request) {
   try {
     const ipHash = sha256Hex(ip || 'local');
     if (checkRateLimit(ipHash)) {
-      const snapshot = await getSecuritySnapshot();
-      if (ip !== '127.0.0.1' && !snapshot.allowedAdminIps.has(ip)) {
+      if (ip !== '127.0.0.1') {
         await blockIpForMinutes(
           ip,
           20,

@@ -22,6 +22,8 @@ export function OffersSection({ offers }: OffersSectionProps) {
     return null;
   }
 
+  const [leadOffer, ...secondaryOffers] = activeOffers;
+
   return (
     <section className="border-t border-[#e8e8ed] bg-[#f5f5f7] py-14 sm:py-18">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -46,51 +48,116 @@ export function OffersSection({ offers }: OffersSectionProps) {
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {activeOffers.map((offer) => (
-            <article
-              key={offer.id}
-              className="flex flex-col overflow-hidden rounded-3xl border border-[#e8e8ed] bg-white shadow-xs transition-all duration-300 hover:shadow-md"
+        {/* Flagship Full-Width Promotional Banner Image */}
+        {leadOffer ? (
+          <article className="group relative mt-8 overflow-hidden rounded-[2rem] border border-[#e8e8ed] bg-[#111113] shadow-sm">
+            <Link
+              href={leadOffer.ctaHref}
+              className="relative block aspect-[4/3] w-full sm:aspect-[21/9]"
             >
-              <div className="relative aspect-[16/7] w-full overflow-hidden bg-[#f5f5f7]">
-                <Image
-                  src={offer.desktopBanner}
-                  alt={offer.bannerAlt}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover"
-                />
-                <span className="absolute left-4 top-4 rounded-full bg-[#111113] px-3 py-1 text-xs font-semibold text-[#f5c518]">
-                  {offer.badge}
+              <Image
+                src={leadOffer.desktopBanner}
+                alt={leadOffer.bannerAlt}
+                fill
+                sizes="(max-width: 1280px) 100vw, 1280px"
+                className="hidden object-cover transition-transform duration-700 group-hover:scale-[1.02] sm:block"
+              />
+              <Image
+                src={leadOffer.mobileBanner || leadOffer.desktopBanner}
+                alt={leadOffer.bannerAlt}
+                fill
+                sizes="100vw"
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.02] sm:hidden"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15 sm:bg-gradient-to-r sm:from-black/85 sm:via-black/55 sm:to-transparent"
+              />
+
+              <div className="relative flex h-full flex-col justify-end p-6 text-white sm:max-w-2xl sm:justify-center sm:p-10 lg:p-14">
+                <span className="inline-flex w-fit items-center rounded-full bg-[#f5c518] px-3.5 py-1 text-xs font-semibold text-[#111113]">
+                  {leadOffer.badge}
                 </span>
-              </div>
-
-              <div className="flex flex-1 flex-col p-6">
-                <h3 className="text-xl font-semibold tracking-tight text-[#1d1d1f]">
-                  {offer.title}
+                <h3 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl">
+                  {leadOffer.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#6e6e73]">{offer.subtitle}</p>
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-white/85 sm:line-clamp-3 sm:text-base">
+                  {leadOffer.subtitle}
+                </p>
 
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-6">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6e6e73]">
+                <div className="mt-5 flex flex-wrap items-center gap-4">
+                  <span className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-xs font-semibold text-[#111113] transition-colors group-hover:bg-[#f5c518]">
+                    <span>{leadOffer.ctaLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80">
                     <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{content.offersPage.activeUntilPrefix}</span>
-                    <span className="font-semibold text-[#1d1d1f]">
-                      {formatOfferDate(offer.endDate)}
+                    <span className="font-semibold text-white">
+                      {formatOfferDate(leadOffer.endDate)}
                     </span>
-                  </div>
-                  <Link
-                    href={offer.ctaHref}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1d1d1f] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#333336]"
-                  >
-                    <span>{offer.ctaLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
+                  </span>
                 </div>
               </div>
-            </article>
-          ))}
-        </div>
+            </Link>
+          </article>
+        ) : null}
+
+        {/* Secondary Offer & Event Banners */}
+        {secondaryOffers.length > 0 ? (
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {secondaryOffers.map((offer) => (
+              <article
+                key={offer.id}
+                className="group relative overflow-hidden rounded-3xl border border-[#e8e8ed] bg-[#111113] shadow-xs transition-all duration-300 hover:shadow-md"
+              >
+                <Link href={offer.ctaHref} className="relative block aspect-[16/9] w-full">
+                  <Image
+                    src={offer.desktopBanner}
+                    alt={offer.bannerAlt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="hidden object-cover transition-transform duration-700 group-hover:scale-105 sm:block"
+                  />
+                  <Image
+                    src={offer.mobileBanner || offer.desktopBanner}
+                    alt={offer.bannerAlt}
+                    fill
+                    sizes="100vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105 sm:hidden"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15"
+                  />
+
+                  <div className="relative flex h-full flex-col justify-between p-6 text-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-[#f5c518] px-3 py-1 text-[11px] font-semibold text-[#111113]">
+                        {offer.badge}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                        <Calendar className="h-3 w-3" aria-hidden="true" />
+                        <span>{formatOfferDate(offer.endDate)}</span>
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-tight">{offer.title}</h3>
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-white/85 sm:text-sm">
+                        {offer.subtitle}
+                      </p>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#f5c518] transition-transform group-hover:translate-x-0.5">
+                        <span>{offer.ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );

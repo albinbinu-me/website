@@ -2,13 +2,14 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Menu, MessageCircle, Phone, Search, X } from 'lucide-react';
 import { content } from '@/content/site';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -88,15 +89,26 @@ export function SiteHeader() {
           aria-label={content.footer.quickLinksHeading}
           className="hidden items-center gap-6 lg:flex"
         >
-          {content.nav.links.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-sm font-medium text-[#1d1d1f]/85 transition-colors hover:text-[#1d1d1f]"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {content.nav.links.map((item) => {
+            const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative py-1 text-sm font-medium transition-colors ${
+                  isActive ? 'font-semibold text-[#1d1d1f]' : 'text-[#6e6e73] hover:text-[#1d1d1f]'
+                }`}
+              >
+                <span>{item.label}</span>
+                {isActive ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#9a7b16]"
+                  />
+                ) : null}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="hidden flex-1 items-center justify-end gap-3 md:flex lg:max-w-md">

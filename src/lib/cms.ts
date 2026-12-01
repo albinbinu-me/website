@@ -99,6 +99,15 @@ export async function getBrandsFromCms(): Promise<SampleBrand[]> {
   }
 }
 
+function cleanLocationCopy(text: string): string {
+  return text
+    .replace(/Kottoli,\s*Kozhikode\s*\(Calicut\),\s*Kerala/gi, 'Mavoor Road - Kottoli Kozhikode')
+    .replace(/Nellikode,\s*Calicut/gi, 'Mavoor Road - Kottoli Kozhikode')
+    .replace(/Nellikode\s+Showroom/gi, 'Mavoor Road - Kottoli Kozhikode Showroom')
+    .replace(/Mall of Decor Nellikode/gi, 'Mall of Decor, Mavoor Road - Kottoli Kozhikode')
+    .replace(/\bNellikode\b/gi, 'Mavoor Road - Kottoli Kozhikode');
+}
+
 function mapProductRow(row: ProductRow, categoryNames: Map<string, string>): ProductItem {
   return {
     id: String(row.id),
@@ -109,8 +118,8 @@ function mapProductRow(row: ProductRow, categoryNames: Map<string, string>): Pro
     categoryName: categoryNames.get(row.category_slug) ?? row.category_slug,
     brandName: row.brand_name || content.brand.name,
     images: Array.isArray(row.images_json) ? row.images_json : [],
-    shortDescription: row.short_description,
-    description: row.description || row.short_description,
+    shortDescription: cleanLocationCopy(row.short_description),
+    description: cleanLocationCopy(row.description || row.short_description),
     specs: Array.isArray(row.specs_json) ? row.specs_json : [],
     price: typeof row.price === 'number' ? row.price : undefined,
     mrp: typeof row.mrp === 'number' ? row.mrp : undefined,
@@ -221,13 +230,13 @@ export async function getActiveOffersFromCms(now: Date = new Date()): Promise<Of
     if (res.rows.length > 0) {
       return res.rows.map((row) => ({
         id: String(row.id),
-        title: row.title,
+        title: cleanLocationCopy(row.title),
         slug: row.slug,
-        subtitle: row.subtitle,
+        subtitle: cleanLocationCopy(row.subtitle),
         badge: row.badge || content.home.offersEyebrow,
         desktopBanner: row.desktop_banner || '/images/placeholders/offer-banner-desktop.svg',
         mobileBanner: row.mobile_banner || '/images/placeholders/offer-banner-mobile.svg',
-        bannerAlt: row.title,
+        bannerAlt: cleanLocationCopy(row.title),
         startDate: new Date(row.start_date).toISOString(),
         endDate: new Date(row.end_date).toISOString(),
         linkedProductSlugs: Array.isArray(row.linked_product_slugs_json)
@@ -279,8 +288,8 @@ export async function getShowroomFromCms(): Promise<CmsShowroom> {
     const row = res.rows[0];
     if (row) {
       return {
-        name: row.name,
-        address: row.address,
+        name: cleanLocationCopy(row.name),
+        address: cleanLocationCopy(row.address),
         phone: row.phone,
         whatsappDigits: row.whatsapp_digits || content.contact.whatsappDigits,
         hours: row.hours,
@@ -308,7 +317,13 @@ export async function getHeroSlidesFromCms(): Promise<HeroSlide[]> {
     );
     const slides = res.rows[0]?.hero_slides_json;
     if (Array.isArray(slides) && slides.length > 0) {
-      return slides;
+      return slides.map((slide) => ({
+        ...slide,
+        eyebrow: cleanLocationCopy(slide.eyebrow),
+        title: cleanLocationCopy(slide.title),
+        subtitle: cleanLocationCopy(slide.subtitle),
+        imageAlt: cleanLocationCopy(slide.imageAlt),
+      }));
     }
   } catch {
     // Fallback to content.hero.slides

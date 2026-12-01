@@ -16,6 +16,14 @@ export function ProductCard({ product }: ProductCardProps) {
   const categoryLabel = product.subCategory
     ? `${product.categoryName} · ${product.subCategory}`
     : product.categoryName;
+  const discountPercent =
+    typeof product.price === 'number' &&
+    typeof product.mrp === 'number' &&
+    product.mrp > product.price
+      ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
+      : 0;
+  const discountBadge =
+    discountPercent > 0 ? `${discountPercent}${content.productCard.discountSuffix}` : null;
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-[#e8e8ed] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#d2d2d7] hover:shadow-md">
@@ -66,7 +74,7 @@ export function ProductCard({ product }: ProductCardProps) {
         </p>
 
         <div className="mt-auto pt-4">
-          <div className="mb-3 flex items-baseline gap-2">
+          <div className="mb-3 flex flex-wrap items-baseline gap-2">
             {typeof product.price === 'number' ? (
               <>
                 <span className="text-lg font-semibold text-[#1d1d1f]">
@@ -75,6 +83,11 @@ export function ProductCard({ product }: ProductCardProps) {
                 {typeof product.mrp === 'number' && product.mrp > product.price ? (
                   <span className="text-xs text-[#6e6e73] line-through">
                     {formatInrPrice(product.mrp)}
+                  </span>
+                ) : null}
+                {discountBadge ? (
+                  <span className="rounded-full bg-[#15803d]/10 px-2 py-0.5 text-[10px] font-semibold text-[#15803d]">
+                    {discountBadge}
                   </span>
                 ) : null}
               </>

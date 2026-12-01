@@ -2,14 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requirePortalRole } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
-import {
-  allowAdminIp,
-  blockIpForMinutes,
-  getClientIp,
-  normalizeIp,
-  removeAllowedAdminIp,
-  unblockIp,
-} from '@/lib/security';
+import { blockIpForMinutes, getClientIp, normalizeIp, unblockIp } from '@/lib/security';
 
 const securityActionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -20,15 +13,6 @@ const securityActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('unblock_ip'),
-    ip: z.string().trim().min(3).max(64),
-  }),
-  z.object({
-    action: z.literal('allow_ip'),
-    ip: z.string().trim().min(3).max(64),
-    label: z.string().trim().max(100).optional().default('Trusted admin IP'),
-  }),
-  z.object({
-    action: z.literal('remove_allowed_ip'),
     ip: z.string().trim().min(3).max(64),
   }),
   z.object({
@@ -66,16 +50,6 @@ export async function POST(request: Request) {
 
     if (data.action === 'unblock_ip') {
       await unblockIp(data.ip);
-      return NextResponse.json({ ok: true }, { status: 200 });
-    }
-
-    if (data.action === 'allow_ip') {
-      const allowed = await allowAdminIp(data.ip, data.label);
-      return NextResponse.json({ ok: true, allowed }, { status: 200 });
-    }
-
-    if (data.action === 'remove_allowed_ip') {
-      await removeAllowedAdminIp(data.ip);
       return NextResponse.json({ ok: true }, { status: 200 });
     }
 
