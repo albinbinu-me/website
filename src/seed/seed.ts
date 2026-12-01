@@ -147,8 +147,8 @@ export async function seedDatabase() {
        ON CONFLICT (slug) DO UPDATE
        SET title = CASE WHEN portal_offers.title ILIKE '%Nellikode%' THEN EXCLUDED.title ELSE portal_offers.title END,
            subtitle = CASE WHEN portal_offers.subtitle ILIKE '%Nellikode%' THEN EXCLUDED.subtitle ELSE portal_offers.subtitle END,
-           desktop_banner = CASE WHEN portal_offers.desktop_banner LIKE '/images/placeholders/%' THEN EXCLUDED.desktop_banner ELSE portal_offers.desktop_banner END,
-           mobile_banner = CASE WHEN portal_offers.mobile_banner LIKE '/images/placeholders/%' THEN EXCLUDED.mobile_banner ELSE portal_offers.mobile_banner END,
+           desktop_banner = CASE WHEN portal_offers.desktop_banner LIKE '/api/media/%' THEN portal_offers.desktop_banner ELSE EXCLUDED.desktop_banner END,
+           mobile_banner = CASE WHEN portal_offers.mobile_banner LIKE '/api/media/%' THEN portal_offers.mobile_banner ELSE EXCLUDED.mobile_banner END,
            linked_product_slugs_json = EXCLUDED.linked_product_slugs_json`,
       [
         offer.title,
@@ -207,6 +207,7 @@ export async function seedDatabase() {
      ON CONFLICT (id) DO UPDATE
      SET hero_slides_json = CASE
        WHEN portal_site_settings.hero_slides_json::text ILIKE '%Nellikode%'
+         OR portal_site_settings.hero_slides_json::text NOT LIKE '%/api/media/%'
        THEN EXCLUDED.hero_slides_json
        ELSE portal_site_settings.hero_slides_json
      END`,

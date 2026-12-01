@@ -752,9 +752,10 @@ export const sampleOffers: OfferItem[] = [
     subtitle:
       'Pair any Solar Quartz wall clock with a handcrafted vase or Buddha idol for special in-store bundle savings.',
     badge: 'Showroom Exclusive',
-    desktopBanner: '/images/products/clock-solar-leaf.jpg',
-    mobileBanner: '/images/products/clock-solar-leaf.jpg',
-    bannerAlt: 'Living room styling bundle featuring Solar Quartz wall clock',
+    desktopBanner: '/images/banners/banner-living-bundle.jpg',
+    mobileBanner: '/images/banners/banner-living-bundle.jpg',
+    bannerAlt:
+      'Living room styling bundle featuring sunburst wall clock, ceramic vases, ambient lamp, and Buddha idol',
     startDate: '2026-01-01T00:00:00.000Z',
     endDate: '2027-03-31T23:59:59.000Z',
     linkedProductSlugs: [
@@ -773,9 +774,10 @@ export const sampleOffers: OfferItem[] = [
     subtitle:
       'Special per-sq-ft pricing at Mavoor Road - Kottoli Kozhikode on HDPE 30mm–50mm artificial grass, 20mm/25mm drain cells, and outdoor planters.',
     badge: 'Store Event',
-    desktopBanner: '/images/products/grass-turf-closeup.jpg',
-    mobileBanner: '/images/products/grass-turf-edge.jpg',
-    bannerAlt: 'Balcony and terrace artificial grass turf offer banner',
+    desktopBanner: '/images/banners/banner-balcony-makeover.jpg',
+    mobileBanner: '/images/banners/banner-balcony-makeover.jpg',
+    bannerAlt:
+      'Balcony and terrace artificial grass turf, vertical wall garden, and fluted planters makeover banner',
     startDate: '2026-01-01T00:00:00.000Z',
     endDate: '2027-06-30T23:59:59.000Z',
     linkedProductSlugs: [
@@ -794,9 +796,10 @@ export const sampleOffers: OfferItem[] = [
     subtitle:
       'Discover warm bedside lamps, bonsai LED trees, carved wood candle stands, and curated tabletop accents at our Kozhikode showroom.',
     badge: 'New Arrival Event',
-    desktopBanner: '/images/products/lamp-zen-petal-driftwood.jpg',
-    mobileBanner: '/images/products/lamp-rattan-sphere-bedside.jpg',
-    bannerAlt: 'Ambient lighting and wood craft showcase event banner',
+    desktopBanner: '/images/banners/banner-lighting-woodcraft.jpg',
+    mobileBanner: '/images/banners/banner-lighting-woodcraft.jpg',
+    bannerAlt:
+      'Ambient driftwood and rattan bedside lamps with golden bonsai tree lamp and carved wood candle stands',
     startDate: '2026-01-01T00:00:00.000Z',
     endDate: '2027-08-31T23:59:59.000Z',
     linkedProductSlugs: [
@@ -814,8 +817,8 @@ export const sampleOffers: OfferItem[] = [
     slug: 'archived-onam-preview',
     subtitle: 'Sample expired offer to verify automatic hiding past end date.',
     badge: 'Expired',
-    desktopBanner: '/images/placeholders/offer-banner-desktop.svg',
-    mobileBanner: '/images/placeholders/offer-banner-mobile.svg',
+    desktopBanner: '/images/banners/banner-living-bundle.jpg',
+    mobileBanner: '/images/banners/banner-living-bundle.jpg',
     bannerAlt: 'Expired offer banner',
     startDate: '2025-08-01T00:00:00.000Z',
     endDate: '2025-09-30T23:59:59.000Z',

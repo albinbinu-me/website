@@ -121,8 +121,8 @@ export const content = {
       subtitle: 'HDPE 30mm–50mm turf rolls & 20mm/25mm drain cells stocked in Kottoli.',
       ctaLabel: 'Explore Turf & Drain Cell',
       ctaHref: '/products?category=grass',
-      image: '/images/products/grass-turf-closeup.jpg',
-      imageAlt: 'High-density artificial grass turf roll',
+      image: '/images/banners/promo-turf-draincell.jpg',
+      imageAlt: 'High-density artificial grass turf roll layered over HDPE drain cell mat',
     },
     slides: [
       {
@@ -135,10 +135,10 @@ export const content = {
         ctaHref: '/products',
         secondaryCtaLabel: 'Visit Showroom',
         secondaryCtaHref: '/contact',
-        desktopImage: '/images/products/clock-solar-world-map.jpg',
-        mobileImage: '/images/products/clock-solar-world-map.jpg',
+        desktopImage: '/images/banners/hero-showroom-living.jpg',
+        mobileImage: '/images/banners/hero-showroom-living.jpg',
         imageAlt:
-          'Solar Quartz world map wall clock at Mall of Decor, Mavoor Road - Kottoli Kozhikode',
+          'Curated modern Kerala living room showcase with statement gold wall clock, lamps, and ceramic vases at Mall of Decor',
         isPlaceholder: false,
       },
       {
@@ -151,9 +151,10 @@ export const content = {
         ctaHref: '/products?category=buddha',
         secondaryCtaLabel: 'Enquire on WhatsApp',
         secondaryCtaHref: '/contact',
-        desktopImage: '/images/products/buddha-white-gold.jpg',
-        mobileImage: '/images/products/buddha-white-gold.jpg',
-        imageAlt: 'White and gold meditating Buddha sculpture at Mall of Decor showroom',
+        desktopImage: '/images/banners/hero-buddha-curios.jpg',
+        mobileImage: '/images/banners/hero-buddha-curios.jpg',
+        imageAlt:
+          'White and gold meditating Buddha sculpture paired with antique bronze car curios at Mall of Decor',
         isPlaceholder: false,
       },
       {
@@ -166,9 +167,10 @@ export const content = {
         ctaHref: '/products?category=grass',
         secondaryCtaLabel: 'View Active Offers',
         secondaryCtaHref: '/offers',
-        desktopImage: '/images/products/grass-turf-closeup.jpg',
-        mobileImage: '/images/products/grass-turf-closeup.jpg',
-        imageAlt: 'Natural-look green artificial grass turf curated at Mall of Decor',
+        desktopImage: '/images/banners/hero-terrace-turf.jpg',
+        mobileImage: '/images/banners/hero-terrace-turf.jpg',
+        imageAlt:
+          'Modern villa balcony and terrace styled with emerald artificial turf, planters, and vertical wall greenery',
         isPlaceholder: false,
       },
     ] satisfies HeroSlide[],
@@ -272,9 +274,10 @@ export const content = {
       'See finishes, textures, and proportions up close. Our team helps you match pieces to your walls, lighting, and rooms.',
     showroomDirectionsCta: 'Open in Google Maps',
     showroomContactCta: 'Send an Enquiry',
-    showroomExteriorImage: '/images/placeholders/showroom-exterior.svg',
-    showroomExteriorAlt: 'Mall of Decor showroom exterior at Mavoor Road - Kottoli Kozhikode',
-    showroomInteriorImage: '/images/placeholders/showroom-interior.svg',
+    showroomExteriorImage: '/images/banners/hero-terrace-turf.jpg',
+    showroomExteriorAlt:
+      'Mall of Decor showroom outdoor turf and planter display at Mavoor Road - Kottoli Kozhikode',
+    showroomInteriorImage: '/images/banners/hero-showroom-living.jpg',
     showroomInteriorAlt:
       'Mall of Decor showroom interior display at Mavoor Road - Kottoli Kozhikode',
     brandsEyebrow: 'Trusted Makers',
@@ -745,7 +748,7 @@ export const content = {
         id: 'gal-showroom-wide',
         title: 'Mavoor Road - Kottoli Showroom Floor',
         category: 'Showroom',
-        image: '/images/placeholders/showroom-interior.svg',
+        image: '/images/banners/hero-showroom-living.jpg',
         imageAlt: 'Mall of Decor showroom interior layout at Mavoor Road - Kottoli Kozhikode',
         isPlaceholder: false,
       },

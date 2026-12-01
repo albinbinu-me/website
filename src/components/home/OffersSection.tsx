@@ -71,7 +71,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15 sm:bg-gradient-to-r sm:from-black/85 sm:via-black/55 sm:to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent sm:bg-gradient-to-r sm:from-black/80 sm:via-black/40 sm:to-transparent"
               />
 
               <div className="relative flex h-full flex-col justify-end p-6 text-white sm:max-w-2xl sm:justify-center sm:p-10 lg:p-14">
@@ -128,7 +128,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15"
+                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
                   />
 
                   <div className="relative flex h-full flex-col justify-between p-6 text-white">

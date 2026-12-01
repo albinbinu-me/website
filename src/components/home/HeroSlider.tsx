@@ -70,7 +70,7 @@ export function HeroSlider({ slides = [...content.hero.slides] }: HeroSliderProp
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/20 sm:bg-gradient-to-r sm:from-black/85 sm:via-black/55 sm:to-black/15"
+                className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent sm:bg-gradient-to-r sm:from-black/80 sm:via-black/40 sm:to-transparent"
               />
 
               <div className="relative flex h-full flex-col justify-end p-6 pb-14 text-white sm:max-w-xl sm:justify-center sm:p-10 sm:pb-14">
