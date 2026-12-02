@@ -76,7 +76,7 @@ export function CategorySection({ categories = [...content.categories] }: Catego
             <Link
               key={category.slug}
               href={`/products?category=${category.slug}`}
-              className="group flex w-36 shrink-0 snap-start flex-col items-center rounded-xl border border-[#e6e3dc] bg-[#faf9f6] p-3 transition-colors hover:border-[#1d1d1f]/35 hover:bg-white sm:w-40"
+              className="group flex w-36 shrink-0 snap-start flex-col items-center rounded-xl border border-[#e6e3dc] bg-[#faf9f6] p-3 shadow-[0_6px_18px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#c9a227]/60 hover:bg-white hover:shadow-[0_16px_32px_rgba(0,0,0,0.12)] sm:w-40"
             >
               <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-white">
                 <Image

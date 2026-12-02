@@ -8,6 +8,7 @@ import { ProductCard } from '@/components/products/ProductCard';
 import { content } from '@/content/site';
 import type { ProductItem } from '@/data/sample-catalog';
 import type { CmsCategory } from '@/lib/cms';
+import { scoreProductMatch } from '@/lib/search-index';
 
 interface ProductsCatalogClientProps {
   products: ProductItem[];
@@ -173,13 +174,7 @@ function ProductsCatalogInner({ products, categories, urlCategory, urlQuery }: C
       if (!query) {
         return true;
       }
-      return (
-        item.name.toLowerCase().includes(query) ||
-        item.shortDescription.toLowerCase().includes(query) ||
-        item.categoryName.toLowerCase().includes(query) ||
-        (item.subCategory ? item.subCategory.toLowerCase().includes(query) : false) ||
-        item.brandName.toLowerCase().includes(query)
-      );
+      return scoreProductMatch(item, query) > 0;
     });
 
     const sorted = [...filtered];
@@ -189,6 +184,8 @@ function ProductsCatalogInner({ products, categories, urlCategory, urlQuery }: C
       );
     } else if (sortBy === 'price-desc') {
       sorted.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+    } else if (query) {
+      sorted.sort((a, b) => scoreProductMatch(b, query) - scoreProductMatch(a, query));
     } else {
       sorted.sort((a, b) => Number(b.featured) - Number(a.featured));
     }

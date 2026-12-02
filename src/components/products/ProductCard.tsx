@@ -46,7 +46,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#c9a227]/60 hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_6px_20px_rgba(0,0,0,0.07)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#c9a227]/70 hover:shadow-[0_18px_36px_rgba(0,0,0,0.14)]">
       <div className="relative aspect-square overflow-hidden bg-[#f8f9fa]">
         <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
           {primaryImage ? (

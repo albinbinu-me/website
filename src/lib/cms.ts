@@ -60,14 +60,26 @@ export async function getCategoriesFromCms(): Promise<CmsCategory[]> {
       return [...content.categories];
     }
 
-    return res.rows.map((row) => ({
-      name: row.name,
-      slug: row.slug,
-      description: row.description,
-      image: row.image_url || '/images/placeholders/brand-placeholder.svg',
-      imageAlt: row.name,
-      order: row.sort_order,
-    }));
+    const categoryFallbackBySlug = new Map(content.categories.map((cat) => [cat.slug, cat]));
+
+    return res.rows.map((row) => {
+      const fallbackCat = categoryFallbackBySlug.get(row.slug);
+      const hasCustomUpload = row.image_url?.startsWith('/api/media/');
+      const usesLegacyPlaceholder =
+        !hasCustomUpload && (!row.image_url || row.image_url.startsWith('/images/placeholders/'));
+
+      return {
+        name: row.name,
+        slug: row.slug,
+        description: row.description,
+        image:
+          usesLegacyPlaceholder && fallbackCat
+            ? fallbackCat.image
+            : row.image_url || '/images/placeholders/brand-placeholder.svg',
+        imageAlt: fallbackCat && usesLegacyPlaceholder ? fallbackCat.imageAlt : row.name,
+        order: row.sort_order,
+      };
+    });
   } catch {
     return [...content.categories];
   }

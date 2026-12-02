@@ -71,7 +71,7 @@ export const content = {
     email: 'mallofdecor.sales@gmail.com',
     emailHref: 'mailto:mallofdecor.sales@gmail.com',
     hoursLabel: 'Opening Hours',
-    hoursValue: 'Open Daily - 10:00 AM – 8:30 PM',
+    hoursValue: 'Mon - Sat : 10:00 AM - 8:30 PM | Sun 11:00 - 7:00',
     mapUrl:
       'https://www.google.com/maps/place/MALL+OF+DECOR/@11.2644867,75.8112772,17z/data=!4m15!1m8!3m7!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!2sMALL+OF+DECOR!8m2!3d11.2644867!4d75.8112772!10e1!16s%2Fg%2F11y2npqzlk!3m5!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!8m2!3d11.2644867!4d75.8112772!16s%2Fg%2F11y2npqzlk?entry=ttu',
     mapEmbedUrl: 'https://maps.google.com/maps?q=11.2644867,75.8112772&z=17&output=embed',
@@ -107,6 +107,10 @@ export const content = {
       'Compare textures, finishes & lighting scale in person on Mavoor Road, Kozhikode.',
     megaPromoCta: 'Browse Full Catalog',
     mobileDepartmentsLabel: 'Shop by Department',
+    searchCategoriesHeading: 'Recommended Departments',
+    searchProductsHeading: 'Matching Products & Decor',
+    searchViewAllPrefix: 'View all results for',
+    searchNoMatchesLabel: 'No direct matches yet — press Enter to browse catalog.',
     megaMenuColumns: [
       {
         title: 'Wall Art & Statements',
@@ -153,7 +157,7 @@ export const content = {
       { label: 'Wood Craft', slug: 'wood-craft' },
     ],
     announcementText:
-      'Mavoor Road - Kottoli Kozhikode | 19 Home Decor & Improvement Departments | Enquire Directly on WhatsApp',
+      'Mavoor Road, Kottoli Kozhikode | Home Decor & Improvement Departments | Enquire Directly on WhatsApp',
     links: [
       { label: 'Home', href: '/' },
       { label: 'Products', href: '/products' },
@@ -385,10 +389,10 @@ export const content = {
       slug: 'metal-decor',
       description:
         'Sculptural metal wall art, geometric frames, and contemporary metallic accents.',
-      image: '/images/placeholders/cat-metal-decor.svg',
-      imageAlt: 'Metal decor category placeholder',
+      image: '/images/categories/cat-metal-decor.jpg',
+      imageAlt: 'Sculptural brushed-gold and matte-black geometric metal wall decor',
       order: 2,
-      isPlaceholder: true,
+      isPlaceholder: false,
     },
     {
       name: 'Buddha',
@@ -403,10 +407,10 @@ export const content = {
       name: 'Islamic Decor',
       slug: 'islamic-decor',
       description: 'Framed Arabic calligraphy, architectural motifs, and spiritual wall pieces.',
-      image: '/images/placeholders/cat-islamic-decor.svg',
-      imageAlt: 'Islamic decor category placeholder',
+      image: '/images/categories/cat-islamic-decor.jpg',
+      imageAlt: 'Laser-cut brushed-gold and matte charcoal Islamic calligraphy wall medallion',
       order: 4,
-      isPlaceholder: true,
+      isPlaceholder: false,
     },
     {
       name: 'Paintings',
@@ -449,19 +453,19 @@ export const content = {
       name: 'Wallpaper',
       slug: 'wallpaper',
       description: 'Textured, minimalist, and patterned wall coverings for feature walls.',
-      image: '/images/placeholders/cat-wallpaper.svg',
-      imageAlt: 'Wallpaper category placeholder',
+      image: '/images/categories/cat-wallpaper.jpg',
+      imageAlt: 'Warm embossed floral and fluted textured feature wallpaper wall',
       order: 9,
-      isPlaceholder: true,
+      isPlaceholder: false,
     },
     {
       name: 'Mirrors',
       slug: 'mirrors',
       description: 'Statement vanity, entryway, and decorative metal-framed mirrors.',
-      image: '/images/placeholders/cat-mirrors.svg',
-      imageAlt: 'Mirrors category placeholder',
+      image: '/images/categories/cat-mirrors.jpg',
+      imageAlt: 'Organic asymmetric brushed-brass decorative wall mirror',
       order: 10,
-      isPlaceholder: true,
+      isPlaceholder: false,
     },
     {
       name: 'Pots',

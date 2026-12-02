@@ -50,7 +50,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
 
         {/* Flagship Full-Width Promotional Banner Image */}
         {leadOffer ? (
-          <article className="group relative mt-8 overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#111113] shadow-xs">
+          <article className="group relative mt-8 overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#111113] shadow-[0_12px_30px_rgba(0,0,0,0.14)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_46px_rgba(0,0,0,0.22)]">
             <Link
               href={leadOffer.ctaHref}
               className="relative block aspect-[4/3] w-full sm:aspect-[21/9]"
@@ -121,7 +121,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
             {secondaryOffers.map((offer) => (
               <article
                 key={offer.id}
-                className="group relative overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#111113] transition-shadow hover:shadow-md"
+                className="group relative overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#111113] shadow-[0_10px_28px_rgba(0,0,0,0.12)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_42px_rgba(0,0,0,0.2)]"
               >
                 <Link href={offer.ctaHref} className="relative block aspect-[16/9] w-full">
                   {offer.mobileBanner && offer.mobileBanner !== offer.desktopBanner ? (

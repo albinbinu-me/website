@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   ChevronDown,
@@ -15,11 +15,125 @@ import {
   MessageCircle,
   Phone,
   Search,
+  Tag,
   X,
 } from 'lucide-react';
 import { useShortlist } from '@/components/products/ShortlistProvider';
 import { content } from '@/content/site';
-import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import { querySearchIndex } from '@/lib/search-index';
+import { buildWhatsAppUrl, formatInrPrice } from '@/lib/whatsapp';
+
+interface SearchSuggestionsPanelProps {
+  query: string;
+  onSelect: () => void;
+}
+
+function SearchSuggestionsPanel({ query, onSelect }: SearchSuggestionsPanelProps) {
+  const results = useMemo(
+    () => querySearchIndex(query, { categoryLimit: 4, productLimit: 5 }),
+    [query],
+  );
+  const trimmed = query.trim();
+  const hasAny = results.categories.length > 0 || results.products.length > 0;
+  const viewAllText = `${content.nav.searchViewAllPrefix} "${trimmed}"`;
+
+  return (
+    <div className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-[#e5e2dc] bg-white shadow-[0_22px_50px_-10px_rgba(0,0,0,0.22)]">
+      {!hasAny ? (
+        <div className="px-4 py-4 text-xs text-[#6e6e73]">{content.nav.searchNoMatchesLabel}</div>
+      ) : (
+        <div className="max-h-[420px] divide-y divide-[#f1efe9] overflow-y-auto">
+          {results.categories.length > 0 ? (
+            <div className="p-3">
+              <p className="px-2 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8a6d14]">
+                {content.nav.searchCategoriesHeading}
+              </p>
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                {results.categories.map((cat) => {
+                  const subLabel = cat.matchedHint ?? cat.description;
+                  return (
+                    <Link
+                      key={cat.slug}
+                      href={`/products?category=${cat.slug}`}
+                      onClick={onSelect}
+                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-[#faf6ee]"
+                    >
+                      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-[#eceae4] bg-[#f8f7f4]">
+                        <Image
+                          src={cat.image}
+                          alt={cat.name}
+                          fill
+                          sizes="36px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-[#1d1d1f]">{cat.name}</p>
+                        <p className="truncate text-[11px] text-[#6e6e73]">{subLabel}</p>
+                      </div>
+                      <Tag className="h-3.5 w-3.5 shrink-0 text-[#9a7b16]" aria-hidden="true" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {results.products.length > 0 ? (
+            <div className="p-3">
+              <p className="px-2 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#6e6e73]">
+                {content.nav.searchProductsHeading}
+              </p>
+              <div className="space-y-1">
+                {results.products.map((item) => {
+                  const metaLabel = item.subCategory
+                    ? `${item.categoryName} · ${item.subCategory}`
+                    : item.categoryName;
+                  return (
+                    <Link
+                      key={item.id}
+                      href={`/products/${item.slug}`}
+                      onClick={onSelect}
+                      className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-[#f8f7f4]"
+                    >
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border border-[#eceae4] bg-[#f8f7f4]">
+                        <Image
+                          src={item.image}
+                          alt={item.name}
+                          fill
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-[#1d1d1f]">{item.name}</p>
+                        <p className="truncate text-[11px] text-[#6e6e73]">{metaLabel}</p>
+                      </div>
+                      {typeof item.price === 'number' ? (
+                        <span className="shrink-0 text-xs font-bold text-[#1d1d1f]">
+                          {formatInrPrice(item.price)}
+                        </span>
+                      ) : null}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      <Link
+        href={`/products?q=${encodeURIComponent(trimmed)}`}
+        onClick={onSelect}
+        className="flex items-center justify-between border-t border-[#eceae4] bg-[#faf9f6] px-4 py-2.5 text-xs font-semibold text-[#1d1d1f] transition-colors hover:bg-[#f3efe5] hover:text-[#9a7b16]"
+      >
+        <span className="truncate">{viewAllText}</span>
+        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -28,16 +142,32 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const desktopSearchRef = useRef<HTMLFormElement>(null);
+  const mobileSearchRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setMobileOpen(false);
         setMegaMenuOpen(false);
+        setSearchFocused(false);
+      }
+    }
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      const inDesktop = desktopSearchRef.current?.contains(target);
+      const inMobile = mobileSearchRef.current?.contains(target);
+      if (!inDesktop && !inMobile) {
+        setSearchFocused(false);
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
   }, []);
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
@@ -45,6 +175,7 @@ export function SiteHeader() {
     const trimmed = searchQuery.trim();
     setMobileOpen(false);
     setMegaMenuOpen(false);
+    setSearchFocused(false);
     if (trimmed) {
       router.push(`/products?q=${encodeURIComponent(trimmed)}`);
       return;
@@ -52,11 +183,18 @@ export function SiteHeader() {
     router.push('/products');
   }
 
+  function handleSuggestionSelected() {
+    setSearchFocused(false);
+    setMobileOpen(false);
+    setMegaMenuOpen(false);
+  }
+
   const whatsappUrl = buildWhatsAppUrl(content.floatingWhatsapp.defaultMessage);
+  const showDropdown = searchFocused && searchQuery.trim().length > 0;
 
   return (
     <>
-      {/* Tier 1: Obsidian Showroom Utility Bar (scrolls naturally above sticky header) */}
+      {/* Tier 1: Obsidian Showroom Utility Bar */}
       <div className="border-b border-[#27272a] bg-[#18181b] text-[11px] text-white/85">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -99,24 +237,24 @@ export function SiteHeader() {
       {/* Tier 2 + Tier 3: Sticky Storefront Header */}
       <header
         onMouseLeave={() => setMegaMenuOpen(false)}
-        className="sticky top-0 z-40 w-full border-b border-[#e6e3dc] bg-white/95 backdrop-blur-md"
+        className="sticky top-0 z-40 w-full border-b border-[#e6e3dc] bg-white/95 shadow-[0_2px_12px_rgba(0,0,0,0.04)] backdrop-blur-md"
       >
-        {/* Tier 2: Brand Lockup + Generous Center Search + Utility Actions */}
-        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:gap-8 lg:px-8">
-          <Link href="/" className="flex shrink-0 items-center gap-3 focus:outline-none">
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-[#18181b] p-1 ring-1 ring-black/10">
+        {/* Tier 2: Larger Brand Lockup + Indexed Live Search + Utility Actions */}
+        <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:gap-8 lg:px-8">
+          <Link href="/" className="group flex shrink-0 items-center gap-3.5 focus:outline-none">
+            <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-[#18181b] p-1.5 shadow-sm ring-1 ring-black/10 transition-transform duration-200 group-hover:scale-105">
               <Image
                 src={content.brand.logoPath}
                 alt={content.brand.logoAlt}
-                width={36}
-                height={36}
+                width={46}
+                height={46}
                 className="h-full w-full object-contain"
                 unoptimized
                 priority
               />
             </span>
             <span className="flex flex-col">
-              <span className="text-base font-semibold tracking-tight text-[#1d1d1f] sm:text-lg">
+              <span className="text-lg font-bold tracking-tight text-[#1d1d1f] sm:text-xl">
                 {content.brand.name}
               </span>
               <span className="hidden text-[11px] font-medium text-[#6e6e73] sm:block">
@@ -125,23 +263,35 @@ export function SiteHeader() {
             </span>
           </Link>
 
-          {/* Desktop/Tablet Wide Centered Search Bar */}
-          <form onSubmit={handleSearchSubmit} className="relative hidden max-w-xl flex-1 md:block">
+          {/* Desktop/Tablet Wide Centered Search Bar with Live Autocomplete */}
+          <form
+            ref={desktopSearchRef}
+            onSubmit={handleSearchSubmit}
+            className="relative hidden max-w-xl flex-1 md:block"
+          >
             <input
               type="search"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setSearchFocused(true);
+              }}
               placeholder={content.nav.searchPlaceholder}
               aria-label={content.nav.searchButtonLabel}
-              className="h-10 w-full rounded-lg border border-[#d6d3cb] bg-[#f8f7f4] pl-4 pr-11 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] transition-colors focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
+              className="h-11 w-full rounded-xl border border-[#d6d3cb] bg-[#f8f7f4] pl-4 pr-11 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] transition-all focus:border-[#1d1d1f] focus:bg-white focus:shadow-sm focus:outline-none"
             />
             <button
               type="submit"
               aria-label={content.nav.searchButtonLabel}
-              className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#52525b] transition-colors hover:bg-[#ece9e1] hover:text-[#1d1d1f]"
+              className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#52525b] transition-colors hover:bg-[#ece9e1] hover:text-[#1d1d1f]"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
+
+            {showDropdown ? (
+              <SearchSuggestionsPanel query={searchQuery} onSelect={handleSuggestionSelected} />
+            ) : null}
           </form>
 
           {/* Right Utility Actions */}
@@ -158,7 +308,7 @@ export function SiteHeader() {
               type="button"
               onClick={openDrawer}
               aria-label={content.nav.shortlistLabel}
-              className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-[#e6e3dc] bg-white px-3 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f]/30 hover:bg-[#faf9f6]"
+              className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-[#e6e3dc] bg-white px-3 text-xs font-semibold text-[#1d1d1f] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1d1d1f]/30 hover:bg-[#faf9f6] hover:shadow-sm"
             >
               <Heart
                 className={
@@ -180,7 +330,7 @@ export function SiteHeader() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden h-10 items-center gap-1.5 rounded-lg bg-[#18181b] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#15803d] sm:inline-flex"
+              className="hidden h-10 items-center gap-1.5 rounded-lg bg-[#18181b] px-4 text-xs font-semibold text-white shadow-xs transition-all hover:-translate-y-0.5 hover:bg-[#15803d] hover:shadow-sm sm:inline-flex"
             >
               <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{content.nav.whatsappCta}</span>
@@ -202,9 +352,9 @@ export function SiteHeader() {
           </div>
         </div>
 
-        {/* Mobile Quick Search Bar */}
+        {/* Mobile Quick Search Bar with Live Autocomplete */}
         <div className="border-t border-[#f0eee8] bg-[#faf9f6] px-4 py-2 md:hidden">
-          <form onSubmit={handleSearchSubmit} className="relative">
+          <form ref={mobileSearchRef} onSubmit={handleSearchSubmit} className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73]"
               aria-hidden="true"
@@ -212,11 +362,18 @@ export function SiteHeader() {
             <input
               type="search"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setSearchFocused(true);
+              }}
               placeholder={content.nav.searchPlaceholder}
               aria-label={content.nav.searchButtonLabel}
               className="h-9 w-full rounded-lg border border-[#d6d3cb] bg-white pl-9 pr-3 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#1d1d1f] focus:outline-none"
             />
+            {showDropdown ? (
+              <SearchSuggestionsPanel query={searchQuery} onSelect={handleSuggestionSelected} />
+            ) : null}
           </form>
         </div>
 
@@ -253,7 +410,7 @@ export function SiteHeader() {
                   <Link
                     key={dept.slug}
                     href={`/products?category=${dept.slug}`}
-                    className="shrink-0 whitespace-nowrap text-[13px] font-medium text-[#52525b] transition-colors hover:text-[#1d1d1f]"
+                    className="shrink-0 whitespace-nowrap text-[13px] font-medium text-[#52525b] transition-colors hover:text-[#9a7b16]"
                   >
                     {dept.label}
                   </Link>
@@ -292,7 +449,7 @@ export function SiteHeader() {
 
           {/* Full-Width 4-Column Architectural Mega-Menu */}
           {megaMenuOpen ? (
-            <div className="absolute inset-x-0 top-full z-50 border-t border-[#e6e3dc] bg-white shadow-xl">
+            <div className="absolute inset-x-0 top-full z-50 border-t border-[#e6e3dc] bg-white shadow-[0_24px_60px_-12px_rgba(0,0,0,0.22)]">
               <div className="mx-auto grid max-w-7xl grid-cols-12 gap-8 px-6 py-7 lg:px-8">
                 <div className="col-span-8 grid grid-cols-3 gap-8">
                   {content.nav.megaMenuColumns.map((column) => (
@@ -306,7 +463,7 @@ export function SiteHeader() {
                             <Link
                               href={`/products?category=${item.slug}`}
                               onClick={() => setMegaMenuOpen(false)}
-                              className="block text-[13px] font-medium text-[#3f3f46] transition-colors hover:text-[#9a7b16]"
+                              className="block text-[13px] font-medium text-[#3f3f46] transition-all hover:translate-x-0.5 hover:text-[#9a7b16]"
                             >
                               {item.label}
                             </Link>
@@ -321,7 +478,7 @@ export function SiteHeader() {
                   <Link
                     href="/products"
                     onClick={() => setMegaMenuOpen(false)}
-                    className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-[#e6e3dc] bg-[#f7f5f0] transition-colors hover:border-[#c9a227]"
+                    className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-[#e6e3dc] bg-[#f7f5f0] shadow-sm transition-all hover:border-[#c9a227] hover:shadow-md"
                   >
                     <div className="relative h-36 w-full overflow-hidden bg-[#18181b]">
                       <Image

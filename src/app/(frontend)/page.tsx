@@ -6,6 +6,7 @@ import { HeroSlider } from '@/components/home/HeroSlider';
 import { OffersSection } from '@/components/home/OffersSection';
 import { ShopHighlightsStrip } from '@/components/home/ShopHighlightsStrip';
 import { ShowroomSection } from '@/components/home/ShowroomSection';
+import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import {
   getActiveOffersFromCms,
   getBrandsFromCms,
@@ -30,13 +31,27 @@ export default async function HomePage() {
   return (
     <>
       <HeroSlider slides={slides} />
-      <CategorySection categories={categories} />
-      <OffersSection offers={offers} />
-      <CuratedCollectionsStrip />
-      <FeaturedProductsSection products={products} />
-      <ShopHighlightsStrip />
-      <ShowroomSection showroom={showroom} />
-      <BrandStripSection brands={brands} />
+      <ScrollReveal>
+        <CategorySection categories={categories} />
+      </ScrollReveal>
+      <ScrollReveal>
+        <OffersSection offers={offers} />
+      </ScrollReveal>
+      <ScrollReveal>
+        <CuratedCollectionsStrip />
+      </ScrollReveal>
+      <ScrollReveal>
+        <FeaturedProductsSection products={products} />
+      </ScrollReveal>
+      <ScrollReveal>
+        <ShopHighlightsStrip />
+      </ScrollReveal>
+      <ScrollReveal>
+        <ShowroomSection showroom={showroom} />
+      </ScrollReveal>
+      <ScrollReveal>
+        <BrandStripSection brands={brands} />
+      </ScrollReveal>
     </>
   );
 }

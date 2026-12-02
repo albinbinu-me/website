@@ -174,7 +174,7 @@ export function HeroSlider({ slides = [...content.hero.slides] }: HeroSliderProp
           {/* Right Split Feature Tile — Warm Stone Editorial Layout */}
           <Link
             href={content.hero.sidePromo.ctaHref}
-            className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#e6e1d6] bg-[#f6f4ef] transition-colors hover:border-[#d5cebf] lg:col-span-4 lg:h-[440px]"
+            className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#e6e1d6] bg-[#f6f4ef] shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1 hover:border-[#c9a227]/60 hover:shadow-[0_18px_36px_rgba(0,0,0,0.14)] lg:col-span-4 lg:h-[440px]"
           >
             <div className="relative h-48 w-full overflow-hidden bg-[#1d1d1f] sm:h-52">
               <Image

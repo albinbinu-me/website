@@ -34,7 +34,7 @@ export function BrandStripSection({ brands = [...content.brands] }: BrandStripSe
             <Link
               key={brand.slug}
               href={`/products?q=${encodeURIComponent(brand.name)}`}
-              className="group flex flex-col justify-between rounded-xl border border-[#e6e3dc] bg-[#f8f7f4] p-5 transition-colors hover:border-[#1d1d1f]/40 hover:bg-white"
+              className="group flex flex-col justify-between rounded-xl border border-[#e6e3dc] bg-[#f8f7f4] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1 hover:border-[#c9a227]/60 hover:bg-white hover:shadow-[0_14px_28px_rgba(0,0,0,0.12)]"
             >
               <div>
                 <h3 className="text-base font-semibold tracking-tight text-[#1d1d1f]">
