@@ -50,7 +50,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
 
         {/* Flagship Full-Width Promotional Banner Image */}
         {leadOffer ? (
-          <article className="group relative mt-8 overflow-hidden rounded-[2rem] border border-[#e8e8ed] bg-[#111113] shadow-sm">
+          <article className="group relative mt-8 overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#111113] shadow-xs">
             <Link
               href={leadOffer.ctaHref}
               className="relative block aspect-[4/3] w-full sm:aspect-[21/9]"
@@ -86,11 +86,11 @@ export function OffersSection({ offers }: OffersSectionProps) {
                 className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent sm:bg-gradient-to-r sm:from-black/80 sm:via-black/40 sm:to-transparent"
               />
 
-              <div className="relative flex h-full flex-col justify-end p-6 text-white sm:max-w-2xl sm:justify-center sm:p-10 lg:p-14">
-                <span className="inline-flex w-fit items-center rounded-full bg-[#f5c518] px-3.5 py-1 text-xs font-semibold text-[#111113]">
+              <div className="relative flex h-full flex-col justify-end p-6 text-white sm:max-w-xl sm:justify-center sm:p-10 lg:p-12">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f5c518]">
                   {leadOffer.badge}
-                </span>
-                <h3 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl">
+                </p>
+                <h3 className="mt-2.5 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl">
                   {leadOffer.title}
                 </h3>
                 <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-white/85 sm:line-clamp-3 sm:text-base">
@@ -98,7 +98,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-4">
-                  <span className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-xs font-semibold text-[#111113] transition-colors group-hover:bg-[#f5c518]">
+                  <span className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-5 text-xs font-semibold text-[#111113] transition-colors group-hover:bg-[#f5c518]">
                     <span>{leadOffer.ctaLabel}</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
@@ -121,7 +121,7 @@ export function OffersSection({ offers }: OffersSectionProps) {
             {secondaryOffers.map((offer) => (
               <article
                 key={offer.id}
-                className="group relative overflow-hidden rounded-3xl border border-[#e8e8ed] bg-[#111113] shadow-xs transition-all duration-300 hover:shadow-md"
+                className="group relative overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#111113] transition-shadow hover:shadow-md"
               >
                 <Link href={offer.ctaHref} className="relative block aspect-[16/9] w-full">
                   {offer.mobileBanner && offer.mobileBanner !== offer.desktopBanner ? (
@@ -157,10 +157,10 @@ export function OffersSection({ offers }: OffersSectionProps) {
 
                   <div className="relative flex h-full flex-col justify-between p-6 text-white">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#f5c518] px-3 py-1 text-[11px] font-semibold text-[#111113]">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f5c518]">
                         {offer.badge}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/80">
                         <Calendar className="h-3 w-3" aria-hidden="true" />
                         <span>{formatOfferDate(offer.endDate)}</span>
                       </span>

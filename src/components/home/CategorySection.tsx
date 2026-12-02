@@ -11,14 +11,6 @@ interface CategorySectionProps {
   categories?: CmsCategory[];
 }
 
-const PASTEL_SURFACES = [
-  'bg-[#f4f7fa]',
-  'bg-[#faf4ee]',
-  'bg-[#f2f7f4]',
-  'bg-[#f6f4fa]',
-  'bg-[#f5f5f7]',
-];
-
 export function CategorySection({ categories = [...content.categories] }: CategorySectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const sortedCategories = [...categories].sort((a, b) => a.order - b.order);
@@ -75,34 +67,31 @@ export function CategorySection({ categories = [...content.categories] }: Catego
           </div>
         </div>
 
-        {/* Horizontal Scrollable Pastel Category Strip */}
+        {/* Horizontal Scrollable Category Strip */}
         <div
           ref={scrollRef}
           className="mt-6 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {sortedCategories.map((category, idx) => {
-            const pastelClass = PASTEL_SURFACES[idx % PASTEL_SURFACES.length] ?? 'bg-[#f5f5f7]';
-            return (
-              <Link
-                key={category.slug}
-                href={`/products?category=${category.slug}`}
-                className={`group flex w-36 shrink-0 snap-start flex-col items-center rounded-2xl border border-[#e5e7eb] p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1d1d1f]/25 hover:shadow-sm sm:w-40 ${pastelClass}`}
-              >
-                <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white p-1">
-                  <Image
-                    src={category.image}
-                    alt={category.imageAlt}
-                    fill
-                    sizes="160px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                </div>
-                <h3 className="mt-2.5 line-clamp-1 text-center text-xs font-semibold text-[#1d1d1f] sm:text-sm">
-                  {category.name}
-                </h3>
-              </Link>
-            );
-          })}
+          {sortedCategories.map((category) => (
+            <Link
+              key={category.slug}
+              href={`/products?category=${category.slug}`}
+              className="group flex w-36 shrink-0 snap-start flex-col items-center rounded-xl border border-[#e6e3dc] bg-[#faf9f6] p-3 transition-colors hover:border-[#1d1d1f]/35 hover:bg-white sm:w-40"
+            >
+              <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-white">
+                <Image
+                  src={category.image}
+                  alt={category.imageAlt}
+                  fill
+                  sizes="160px"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+              <h3 className="mt-2.5 line-clamp-1 text-center text-xs font-semibold text-[#1d1d1f] sm:text-sm">
+                {category.name}
+              </h3>
+            </Link>
+          ))}
         </div>
       </div>
     </section>

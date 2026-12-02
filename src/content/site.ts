@@ -95,7 +95,7 @@ export const content = {
     searchButtonLabel: 'Search',
     shopDropdownLabel: 'Shop',
     shopDropdownAllLabel: 'View All 19 Categories',
-    storeLocatorLabel: 'Showroom',
+    storeLocatorLabel: 'Kozhikode',
     shortlistLabel: 'Shortlist',
     callCta: 'Call Showroom',
     whatsappCta: 'WhatsApp',
@@ -118,7 +118,7 @@ export const content = {
     sidePromo: {
       eyebrow: 'Terrace & Garden Special',
       title: 'Artificial Grass + Drain Cell Combos',
-      subtitle: 'HDPE 30mm–50mm turf rolls & 20mm/25mm drain cells stocked in Kottoli.',
+      subtitle: 'HDPE 30mm - 50mm turf rolls & 20mm/25mm drain cells stocked in Kottoli.',
       ctaLabel: 'Explore Turf & Drain Cell',
       ctaHref: '/products?category=grass',
       image: '/images/banners/promo-turf-draincell.jpg',
@@ -127,7 +127,7 @@ export const content = {
     slides: [
       {
         id: 'hero-showroom',
-        eyebrow: 'Mall of Decor • Mavoor Road - Kottoli Kozhikode',
+        eyebrow: 'Mall of Decor -  Mavoor Road - Kottoli Kozhikode',
         title: 'Thoughtful accents for modern Kerala homes.',
         subtitle:
           'Explore handcrafted wall clocks, serene Buddha idols, metal curios, ceramic vases, and lush artificial turf at our Mavoor Road - Kottoli Kozhikode showroom.',
