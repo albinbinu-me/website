@@ -14,7 +14,7 @@ export default function AdminLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f] antialiased">{children}</body>
     </html>
   );

@@ -104,13 +104,14 @@ export function SiteHeader() {
         {/* Tier 2: Brand Lockup + Generous Center Search + Utility Actions */}
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:gap-8 lg:px-8">
           <Link href="/" className="flex shrink-0 items-center gap-3 focus:outline-none">
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-[#18181b] p-1.5 ring-1 ring-black/10">
+            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-[#18181b] p-1 ring-1 ring-black/10">
               <Image
                 src={content.brand.logoPath}
                 alt={content.brand.logoAlt}
                 width={36}
                 height={36}
                 className="h-full w-full object-contain"
+                unoptimized
                 priority
               />
             </span>

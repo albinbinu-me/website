@@ -15,13 +15,14 @@ export function SiteFooter() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-3">
-              <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-[#111113] p-1.5 shadow-sm">
+              <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-[#18181b] p-1.5 shadow-sm">
                 <Image
                   src={content.brand.logoPath}
                   alt={content.brand.logoAlt}
                   width={42}
                   height={42}
                   className="h-full w-full object-contain"
+                  unoptimized
                 />
               </span>
               <span className="text-lg font-semibold tracking-tight text-[#1d1d1f]">

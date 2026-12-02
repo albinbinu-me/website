@@ -102,21 +102,30 @@ export async function getSecuritySnapshot(): Promise<{
     return { blockedIps: cached.blockedIps };
   }
 
-  const blockedRes = await dbQuery<{ ip: string; reason: string }>(
-    'SELECT ip, reason FROM portal_blocked_ips WHERE blocked_until > NOW()',
-  );
+  try {
+    const blockedRes = await dbQuery<{ ip: string; reason: string }>(
+      'SELECT ip, reason FROM portal_blocked_ips WHERE blocked_until > NOW()',
+    );
 
-  const blockedIps = new Map<string, string>();
-  for (const row of blockedRes.rows) {
-    blockedIps.set(normalizeIp(row.ip), row.reason);
+    const blockedIps = new Map<string, string>();
+    for (const row of blockedRes.rows) {
+      blockedIps.set(normalizeIp(row.ip), row.reason);
+    }
+
+    globalThis.__modSecurityCache = {
+      expiresAt: now + SECURITY_CACHE_TTL_MS,
+      blockedIps,
+    };
+
+    return { blockedIps };
+  } catch {
+    const fallback = new Map<string, string>();
+    globalThis.__modSecurityCache = {
+      expiresAt: now + SECURITY_CACHE_TTL_MS,
+      blockedIps: fallback,
+    };
+    return { blockedIps: fallback };
   }
-
-  globalThis.__modSecurityCache = {
-    expiresAt: now + SECURITY_CACHE_TTL_MS,
-    blockedIps,
-  };
-
-  return { blockedIps };
 }
 
 export async function recordVisitorEvent(entry: {

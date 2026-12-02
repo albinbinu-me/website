@@ -33,7 +33,7 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className="flex min-h-screen flex-col bg-white text-[#1d1d1f] antialiased">
         <a
           href="#main-content"

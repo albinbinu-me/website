@@ -57,7 +57,7 @@ export const content = {
     shortName: 'MOD',
     tagline: 'Curated Home Decor & Interior Accents — Mavoor Road - Kottoli Kozhikode',
     logoPath: '/images/logo.png',
-    logoAlt: 'Mall of Decor logo',
+    logoAlt: 'Mall of Decor architectural emblem',
     domain: 'https://mallofdecor.in',
   },
 

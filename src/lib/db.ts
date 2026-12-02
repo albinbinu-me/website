@@ -124,7 +124,7 @@ function getPool(): Pool {
       connectionString,
       max: 10,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 5_000,
       stream: createDnsAwareStream,
     };
     globalThis.__modPgPool = new Pool(config);
@@ -298,12 +298,7 @@ export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   } catch (error) {
     const code = (error as { code?: string } | null)?.code;
     const msg = error instanceof Error ? error.message : '';
-    const isTransient =
-      code === 'ECONNRESET' ||
-      code === 'ETIMEDOUT' ||
-      code === 'ENOTFOUND' ||
-      msg.includes('Connection terminated') ||
-      msg.includes('timeout');
+    const isTransient = code === 'ECONNRESET' || msg.includes('Connection terminated');
     if (!isTransient) {
       throw error;
     }
