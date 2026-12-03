@@ -190,7 +190,7 @@ export async function seedDatabase() {
        SET name = CASE WHEN name ILIKE '%Nellikode%' OR name LIKE '%PLACEHOLDER%' THEN $4 ELSE name END,
            address = CASE WHEN address ILIKE '%Nellikode%' OR address LIKE '%PLACEHOLDER%' OR address = 'Kottoli, Kozhikode (Calicut), Kerala' THEN $1 ELSE address END,
            phone = CASE WHEN phone LIKE '%PLACEHOLDER%' THEN $2 ELSE phone END,
-           hours = CASE WHEN hours LIKE '%PLACEHOLDER%' THEN $3 ELSE hours END`,
+           hours = CASE WHEN hours LIKE '%PLACEHOLDER%' OR hours LIKE '%8:30%' THEN $3 ELSE hours END`,
       [
         content.contact.addressLine1,
         content.contact.phoneDisplay,

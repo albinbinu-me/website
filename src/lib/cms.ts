@@ -317,12 +317,16 @@ export async function getShowroomFromCms(): Promise<CmsShowroom> {
     );
     const row = res.rows[0];
     if (row) {
+      const normalizedHours =
+        !row.hours || row.hours.includes('8:30') || row.hours.includes('PLACEHOLDER')
+          ? content.contact.hoursValue
+          : row.hours;
       return {
         name: cleanLocationCopy(row.name),
         address: cleanLocationCopy(row.address),
         phone: row.phone,
         whatsappDigits: row.whatsapp_digits || content.contact.whatsappDigits,
-        hours: row.hours,
+        hours: normalizedHours,
         mapLink: row.map_link,
       };
     }

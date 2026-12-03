@@ -71,7 +71,7 @@ export const content = {
     email: 'mallofdecor.sales@gmail.com',
     emailHref: 'mailto:mallofdecor.sales@gmail.com',
     hoursLabel: 'Opening Hours',
-    hoursValue: 'Mon - Sat : 10:00 AM - 8:30 PM | Sun 11:00 - 7:00',
+    hoursValue: 'Mon – Sat: 10:00 AM – 8:00 PM | Sun: 11:00 AM – 7:00 PM',
     mapUrl:
       'https://www.google.com/maps/place/MALL+OF+DECOR/@11.2644867,75.8112772,17z/data=!4m15!1m8!3m7!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!2sMALL+OF+DECOR!8m2!3d11.2644867!4d75.8112772!10e1!16s%2Fg%2F11y2npqzlk!3m5!1s0x3ba65b1285c37a69:0xf8ab3fa03d6147c6!8m2!3d11.2644867!4d75.8112772!16s%2Fg%2F11y2npqzlk?entry=ttu',
     mapEmbedUrl: 'https://maps.google.com/maps?q=11.2644867,75.8112772&z=17&output=embed',
@@ -98,7 +98,7 @@ export const content = {
     allDepartmentsLabel: 'All Departments',
     brandTagline: 'Curated Home Decor & Interiors',
     storeLocatorLabel: 'Showroom',
-    hoursCompact: 'Open Daily 10 AM – 8:30 PM',
+    hoursCompact: 'Mon – Sat: 10:00 AM – 8:00 PM | Sun: 11:00 AM – 7:00 PM',
     shortlistLabel: 'Shortlist',
     callCta: 'Call Showroom',
     whatsappCta: 'WhatsApp',
@@ -674,7 +674,7 @@ export const content = {
     descriptionHeading: 'Overview',
     highlightsHeading: 'Product Highlights',
     showroomVisitHeading: 'Showroom Visit & Custom Orders',
-    showroomVisitHours: 'Open Daily 10:00 AM – 8:30 PM at Mavoor Road - Kottoli Kozhikode',
+    showroomVisitHours: 'Mon – Sat: 10:00 AM – 8:00 PM | Sun: 11:00 AM – 7:00 PM',
     showroomVisitNote:
       'See finishes under natural light, compare scale, or request cut-to-fit turf & drain cell rolls.',
     enquireWhatsappCta: 'Enquire on WhatsApp',
