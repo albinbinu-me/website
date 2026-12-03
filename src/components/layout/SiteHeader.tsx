@@ -15,9 +15,11 @@ import {
   MessageCircle,
   Phone,
   Search,
+  ShoppingBag,
   Tag,
   X,
 } from 'lucide-react';
+import { useCart } from '@/components/products/CartProvider';
 import { useShortlist } from '@/components/products/ShortlistProvider';
 import { content } from '@/content/site';
 import { querySearchIndex } from '@/lib/search-index';
@@ -138,6 +140,7 @@ function SearchSuggestionsPanel({ query, onSelect }: SearchSuggestionsPanelProps
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const { itemCount: cartCount, openDrawer: openCartDrawer } = useCart();
   const { items: shortlistItems, openDrawer } = useShortlist();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
@@ -322,6 +325,21 @@ export function SiteHeader() {
               {shortlistItems.length > 0 ? (
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#18181b] px-1.5 text-[10px] font-bold text-[#f5c518]">
                   {shortlistItems.length}
+                </span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              onClick={openCartDrawer}
+              aria-label={content.nav.cartLabel}
+              className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-[#e6e3dc] bg-white px-3 text-xs font-semibold text-[#1d1d1f] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#c9a227] hover:bg-[#faf6ee] hover:shadow-sm"
+            >
+              <ShoppingBag className="h-4 w-4 text-[#1d1d1f]" aria-hidden="true" />
+              <span className="hidden sm:inline">{content.nav.cartLabel}</span>
+              {cartCount > 0 ? (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#f5c518] px-1.5 text-[10px] font-bold text-[#111113]">
+                  {cartCount}
                 </span>
               ) : null}
             </button>

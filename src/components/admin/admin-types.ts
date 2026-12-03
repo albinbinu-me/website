@@ -23,6 +23,7 @@ export interface ProductRowDto {
   mrp: number | null;
   featured: boolean;
   status: 'available' | 'sold_out';
+  stock_qty?: number;
 }
 
 export interface CategoryRowDto {
@@ -115,6 +116,37 @@ export interface BlockedIpDto {
   created_at: string;
 }
 
+export interface OrderItemDto {
+  order_id?: number;
+  product_slug: string;
+  product_name: string;
+  unit_price_inr: number;
+  quantity: number;
+  line_total_inr: number;
+}
+
+export interface OrderRowDto {
+  id: number;
+  order_number: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_email: string;
+  address_line: string;
+  city: string;
+  state: string;
+  pincode: string;
+  notes: string;
+  delivery_method: 'kozhikode_local' | 'india_courier' | 'showroom_pickup';
+  payment_method: 'razorpay' | 'cod';
+  payment_status: 'pending' | 'paid' | 'failed' | 'cod_pending';
+  order_status: 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
+  subtotal_inr: number;
+  shipping_inr: number;
+  total_inr: number;
+  created_at: string;
+  items: OrderItemDto[];
+}
+
 export interface SecurityMetaDto {
   currentIp: string;
 }
@@ -127,6 +159,7 @@ export interface OverviewPayload {
   offers: OfferRowDto[];
   showroom: ShowroomRowDto | null;
   enquiries: EnquiryRowDto[];
+  orders?: OrderRowDto[];
   siteSettings: {
     hero_slides_json: HeroSlideDto[];
     featured_title: string;

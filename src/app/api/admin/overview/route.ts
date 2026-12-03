@@ -16,6 +16,8 @@ export async function GET(request: Request) {
     offersRes,
     showroomsRes,
     enquiriesRes,
+    ordersRes,
+    orderItemsRes,
     settingsRes,
     mediaRes,
   ] = await Promise.all([
@@ -25,11 +27,47 @@ export async function GET(request: Request) {
     dbQuery('SELECT * FROM portal_offers ORDER BY end_date DESC, id DESC'),
     dbQuery('SELECT * FROM portal_showrooms ORDER BY id ASC LIMIT 1'),
     dbQuery('SELECT * FROM portal_enquiries ORDER BY created_at DESC LIMIT 200'),
+    dbQuery<{ id: number } & Record<string, unknown>>(
+      `SELECT id, order_number, customer_name, customer_phone, customer_email,
+              address_line, city, state, pincode, notes,
+              delivery_method, payment_method, payment_status, order_status,
+              subtotal_inr, shipping_inr, total_inr, created_at::text
+       FROM portal_orders
+       ORDER BY created_at DESC
+       LIMIT 150`,
+    ),
+    dbQuery<{
+      order_id: number;
+      product_slug: string;
+      product_name: string;
+      unit_price_inr: number;
+      quantity: number;
+      line_total_inr: number;
+    }>(
+      `SELECT order_id, product_slug, product_name, unit_price_inr, quantity, line_total_inr
+       FROM portal_order_items
+       ORDER BY id ASC`,
+    ),
     dbQuery('SELECT * FROM portal_site_settings WHERE id = 1 LIMIT 1'),
     dbQuery(
       'SELECT id, filename, url, alt, created_at FROM portal_media ORDER BY id DESC LIMIT 200',
     ),
   ]);
+
+  const itemsByOrderId = new Map<number, typeof orderItemsRes.rows>();
+  for (const item of orderItemsRes.rows) {
+    const existing = itemsByOrderId.get(item.order_id);
+    if (existing) {
+      existing.push(item);
+    } else {
+      itemsByOrderId.set(item.order_id, [item]);
+    }
+  }
+
+  const orders = ordersRes.rows.map((order) => ({
+    ...order,
+    items: itemsByOrderId.get(order.id) ?? [],
+  }));
 
   let users: Array<{ id: number; name: string; email: string; role: string; created_at: string }> =
     [];
@@ -76,6 +114,7 @@ export async function GET(request: Request) {
       offers: offersRes.rows,
       showroom: showroomsRes.rows[0] ?? null,
       enquiries: enquiriesRes.rows,
+      orders,
       siteSettings: settingsRes.rows[0] ?? null,
       media: mediaRes.rows,
       users,

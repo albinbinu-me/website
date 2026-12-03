@@ -26,6 +26,7 @@ export interface ProductItem {
   mrp?: number;
   featured: boolean;
   status: ProductStatus;
+  stockQty?: number;
 }
 
 export interface OfferItem {

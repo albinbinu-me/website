@@ -15,6 +15,7 @@ import {
   AdminShowroomTab,
   AdminUsersTab,
 } from '@/components/admin/AdminOperationsTabs';
+import { AdminOrdersTab } from '@/components/admin/AdminOrdersTab';
 import { AdminProductsTab } from '@/components/admin/AdminProductsTab';
 import { AdminVisitorsSecurityTab } from '@/components/admin/AdminVisitorsSecurityTab';
 import type { OverviewPayload, PortalUserDto } from '@/components/admin/admin-types';
@@ -22,6 +23,7 @@ import { content } from '@/content/site';
 
 type PortalTab =
   | 'overview'
+  | 'orders'
   | 'products'
   | 'categories'
   | 'brands'
@@ -261,6 +263,7 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
 
   const tabs: Array<{ id: PortalTab; label: string }> = [
     { id: 'overview', label: content.adminPortal.tabs.overview },
+    { id: 'orders', label: content.adminPortal.tabs.orders },
     { id: 'products', label: content.adminPortal.tabs.products },
     { id: 'categories', label: content.adminPortal.tabs.categories },
     { id: 'brands', label: content.adminPortal.tabs.brands },
@@ -282,6 +285,7 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
       .length ?? 0;
   const inStockCount = overview?.products.filter((p) => p.status === 'available').length ?? 0;
   const newEnquiriesCount = overview?.enquiries.filter((e) => e.status === 'new').length ?? 0;
+  const totalOrdersCount = overview?.orders?.length ?? 0;
   const formattedSyncTime = lastSyncedAt
     ? lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
     : null;
@@ -383,7 +387,13 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
             <h2 className="text-xl font-semibold text-[#1d1d1f]">
               {content.adminPortal.overview.heading}
             </h2>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
+              <div className="rounded-2xl border border-[#e8e8ed] bg-white p-5">
+                <p className="text-xs font-medium text-[#6e6e73]">
+                  {content.adminPortal.overview.totalOrders}
+                </p>
+                <p className="mt-2 text-2xl font-semibold text-[#1d1d1f]">{totalOrdersCount}</p>
+              </div>
               <div className="rounded-2xl border border-[#e8e8ed] bg-white p-5">
                 <p className="text-xs font-medium text-[#6e6e73]">
                   {content.adminPortal.overview.totalProducts}
@@ -420,6 +430,10 @@ export function AdminPortalClient({ initialUser }: { initialUser: PortalUserDto 
               </div>
             </div>
           </div>
+        ) : null}
+
+        {overview && activeTab === 'orders' ? (
+          <AdminOrdersTab orders={overview.orders ?? []} onRefresh={loadOverview} />
         ) : null}
 
         {overview && activeTab === 'products' ? (

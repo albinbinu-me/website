@@ -4,6 +4,8 @@ import { AutoRefresh } from '@/components/layout/AutoRefresh';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { CartDrawer } from '@/components/products/CartDrawer';
+import { CartProvider } from '@/components/products/CartProvider';
 import { ShortlistDrawer } from '@/components/products/ShortlistDrawer';
 import { ShortlistProvider } from '@/components/products/ShortlistProvider';
 import { content } from '@/content/site';
@@ -42,13 +44,16 @@ export default function RootLayout({
           {content.nav.skipToContent}
         </a>
         <ShortlistProvider>
-          <SiteHeader />
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
-          <SiteFooter />
-          <ShortlistDrawer />
-          <FloatingWhatsApp />
+          <CartProvider>
+            <SiteHeader />
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
+            <SiteFooter />
+            <ShortlistDrawer />
+            <CartDrawer />
+            <FloatingWhatsApp />
+          </CartProvider>
         </ShortlistProvider>
         <AutoRefresh />
       </body>

@@ -42,6 +42,7 @@ interface ProductRow {
   mrp: number | null;
   featured: boolean;
   status: 'available' | 'sold_out';
+  stock_qty?: number | null;
 }
 
 export async function getCategoriesFromCms(): Promise<CmsCategory[]> {
@@ -137,6 +138,7 @@ function mapProductRow(row: ProductRow, categoryNames: Map<string, string>): Pro
     mrp: typeof row.mrp === 'number' ? row.mrp : undefined,
     featured: row.featured,
     status: row.status === 'sold_out' ? 'sold_out' : 'available',
+    stockQty: typeof row.stock_qty === 'number' ? row.stock_qty : 15,
   };
 }
 
@@ -149,7 +151,7 @@ export async function getProductsFromCms(options?: {
     const [categories, productsRes] = await Promise.all([
       getCategoriesFromCms(),
       dbQuery<ProductRow>(
-        'SELECT id, name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products ORDER BY featured DESC, id DESC',
+        'SELECT id, name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status, stock_qty FROM portal_products ORDER BY featured DESC, id DESC',
       ),
     ]);
 
@@ -204,7 +206,7 @@ export async function getProductBySlugFromCms(slug: string): Promise<ProductItem
     const [categories, res] = await Promise.all([
       getCategoriesFromCms(),
       dbQuery<ProductRow>(
-        'SELECT id, name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status FROM portal_products WHERE slug = $1 LIMIT 1',
+        'SELECT id, name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status, stock_qty FROM portal_products WHERE slug = $1 LIMIT 1',
         [slug],
       ),
     ]);

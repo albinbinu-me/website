@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone, Sparkles } from 'lucide-react';
 import { ProductCard } from '@/components/products/ProductCard';
+import { ProductAddToCartButton } from '@/components/products/ProductAddToCartButton';
 import { ProductGallery } from '@/components/products/ProductGallery';
 import { ProductShortlistButton } from '@/components/products/ProductShortlistButton';
 import { content } from '@/content/site';
 import { getProductBySlugFromCms, getProductsFromCms } from '@/lib/cms';
+import { isCartPurchasableProduct, isQuoteOnlyCategory } from '@/lib/commerce';
 import { buildProductWhatsAppUrl, formatInrPrice } from '@/lib/whatsapp';
 
 export const revalidate = 180;
@@ -78,6 +80,22 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     price: product.price,
     mrp: product.mrp,
   };
+  const canAddToCart = isCartPurchasableProduct(product);
+  const quoteOnly = isQuoteOnlyCategory(product.categorySlug);
+  const cartItem =
+    canAddToCart && typeof product.price === 'number'
+      ? {
+          id: product.id,
+          slug: product.slug,
+          name: product.name,
+          categorySlug: product.categorySlug,
+          categoryName: product.categoryName,
+          imageUrl: product.images[0]?.url ?? '/images/logo.svg',
+          price: product.price,
+          mrp: product.mrp,
+          maxStock: Math.max(1, product.stockQty ?? 15),
+        }
+      : null;
 
   return (
     <div className="bg-white py-10 sm:py-14">
@@ -168,35 +186,44 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                 )}
               </div>
               <p className="mt-2.5 text-xs leading-relaxed text-[#6e6e73]">
-                {content.productDetail.showroomNote}
+                {quoteOnly
+                  ? content.productDetail.quoteOnlyNote
+                  : content.productDetail.showroomNote}
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-12 min-w-[200px] flex-1 items-center justify-center gap-2 rounded-full bg-[#f5c518] px-6 text-sm font-bold text-[#1d1d1f] shadow-xs transition-colors hover:bg-[#e5b510]"
-              >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                <span>{content.productDetail.enquireWhatsappCta}</span>
-              </a>
-              <ProductShortlistButton item={shortlistItem} />
-              <a
-                href={content.contact.phoneHref}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#1d1d1f] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#333336]"
-              >
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                <span>{content.productDetail.callNowCta}</span>
-              </a>
-              <Link
-                href={`/contact?product=${encodeURIComponent(product.name)}`}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#d2d2d7] bg-white px-5 text-sm font-semibold text-[#1d1d1f] transition-colors hover:bg-[#f5f5f7]"
-              >
-                <Mail className="h-4 w-4" aria-hidden="true" />
-                <span>{content.productDetail.enquireFormCta}</span>
-              </Link>
+            <div className="space-y-3">
+              {cartItem ? <ProductAddToCartButton item={cartItem} /> : null}
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex h-12 min-w-[180px] flex-1 items-center justify-center gap-2 rounded-full px-6 text-sm font-bold shadow-xs transition-colors ${
+                    cartItem
+                      ? 'border border-[#15803d] bg-white text-[#15803d] hover:bg-[#f0fdf4]'
+                      : 'bg-[#f5c518] text-[#1d1d1f] hover:bg-[#e5b510]'
+                  }`}
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>{content.productDetail.enquireWhatsappCta}</span>
+                </a>
+                <ProductShortlistButton item={shortlistItem} />
+                <a
+                  href={content.contact.phoneHref}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#1d1d1f] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#333336]"
+                >
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                  <span>{content.productDetail.callNowCta}</span>
+                </a>
+                <Link
+                  href={`/contact?product=${encodeURIComponent(product.name)}`}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#d2d2d7] bg-white px-5 text-sm font-semibold text-[#1d1d1f] transition-colors hover:bg-[#f5f5f7]"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <span>{content.productDetail.enquireFormCta}</span>
+                </Link>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

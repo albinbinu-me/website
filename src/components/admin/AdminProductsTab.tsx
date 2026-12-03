@@ -28,6 +28,7 @@ interface ProductFormState {
   description: string;
   price: string;
   mrp: string;
+  stockQty: string;
   featured: boolean;
   status: 'available' | 'sold_out';
   specs: Array<{ label: string; value: string }>;
@@ -73,6 +74,7 @@ export function AdminProductsTab({
       description: '',
       price: '',
       mrp: '',
+      stockQty: '15',
       featured: false,
       status: 'available',
       specs: [{ label: '', value: '' }],
@@ -93,6 +95,7 @@ export function AdminProductsTab({
       description: item.description,
       price: typeof item.price === 'number' ? String(item.price) : '',
       mrp: typeof item.mrp === 'number' ? String(item.mrp) : '',
+      stockQty: typeof item.stock_qty === 'number' ? String(item.stock_qty) : '15',
       featured: item.featured,
       status: item.status,
       specs:
@@ -129,6 +132,7 @@ export function AdminProductsTab({
         specs: cleanSpecs,
         price: editing.price.trim() ? Number(editing.price) : null,
         mrp: editing.mrp.trim() ? Number(editing.mrp) : null,
+        stockQty: editing.stockQty.trim() ? Math.max(0, Number(editing.stockQty) || 0) : 15,
         featured: editing.featured,
         status: editing.status,
       };
@@ -329,6 +333,21 @@ export function AdminProductsTab({
                 value={editing.mrp}
                 onChange={(e) =>
                   setEditing((prev) => (prev ? { ...prev, mrp: e.target.value } : prev))
+                }
+                className="h-10 w-full rounded-xl border border-[#d2d2d7] px-3 text-sm focus:border-[#1d1d1f] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#1d1d1f]">
+                {content.adminPortal.products.stockQtyLabel}
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={editing.stockQty}
+                onChange={(e) =>
+                  setEditing((prev) => (prev ? { ...prev, stockQty: e.target.value } : prev))
                 }
                 className="h-10 w-full rounded-xl border border-[#d2d2d7] px-3 text-sm focus:border-[#1d1d1f] focus:outline-none"
               />

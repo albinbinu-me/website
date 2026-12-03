@@ -1,6 +1,6 @@
 import dns from 'node:dns';
 import net from 'node:net';
-import { Pool, type PoolConfig, type QueryResult, type QueryResultRow } from 'pg';
+import { Pool, type PoolClient, type PoolConfig, type QueryResult, type QueryResultRow } from 'pg';
 
 declare global {
   var __modPgPool: Pool | undefined;
@@ -276,7 +276,48 @@ export async function ensureSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
 
+        CREATE TABLE IF NOT EXISTS portal_orders (
+          id SERIAL PRIMARY KEY,
+          order_number TEXT NOT NULL UNIQUE,
+          order_token TEXT NOT NULL,
+          customer_name TEXT NOT NULL,
+          customer_phone TEXT NOT NULL,
+          customer_email TEXT NOT NULL DEFAULT '',
+          address_line TEXT NOT NULL DEFAULT '',
+          city TEXT NOT NULL DEFAULT '',
+          state TEXT NOT NULL DEFAULT 'Kerala',
+          pincode TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '',
+          delivery_method TEXT NOT NULL CHECK (delivery_method IN ('kozhikode_local', 'india_courier', 'showroom_pickup')) DEFAULT 'kozhikode_local',
+          payment_method TEXT NOT NULL CHECK (payment_method IN ('razorpay', 'cod')) DEFAULT 'cod',
+          payment_status TEXT NOT NULL CHECK (payment_status IN ('pending', 'paid', 'failed', 'cod_pending')) DEFAULT 'pending',
+          order_status TEXT NOT NULL CHECK (order_status IN ('pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled')) DEFAULT 'pending',
+          subtotal_inr INTEGER NOT NULL,
+          shipping_inr INTEGER NOT NULL DEFAULT 0,
+          total_inr INTEGER NOT NULL,
+          razorpay_order_id TEXT NOT NULL DEFAULT '',
+          razorpay_payment_id TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_portal_orders_created_at
+          ON portal_orders (created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS portal_order_items (
+          id SERIAL PRIMARY KEY,
+          order_id INTEGER NOT NULL REFERENCES portal_orders(id) ON DELETE CASCADE,
+          product_id INTEGER,
+          product_slug TEXT NOT NULL,
+          product_name TEXT NOT NULL,
+          image_url TEXT NOT NULL DEFAULT '',
+          unit_price_inr INTEGER NOT NULL,
+          quantity INTEGER NOT NULL,
+          line_total_inr INTEGER NOT NULL
+        );
+
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
+        ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS stock_qty INTEGER NOT NULL DEFAULT 15;
         ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
       `);
     })().catch((err) => {
@@ -286,6 +327,24 @@ export async function ensureSchema(): Promise<void> {
   }
 
   await globalThis.__modSchemaPromise;
+}
+
+export async function dbTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  await ensureSchema();
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {
+      // Ignore rollback errors
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function dbQuery<T extends QueryResultRow = QueryResultRow>(

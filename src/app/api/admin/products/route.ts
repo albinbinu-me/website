@@ -37,6 +37,7 @@ const productSchema = z.object({
     .default([]),
   price: z.number().int().nonnegative().nullable().optional(),
   mrp: z.number().int().nonnegative().nullable().optional(),
+  stockQty: z.number().int().nonnegative().optional().default(15),
   featured: z.boolean().optional().default(false),
   status: z.enum(['available', 'sold_out']).optional().default('available'),
 });
@@ -57,8 +58,8 @@ export async function POST(request: Request) {
     const p = parsed.data;
     const res = await dbQuery(
       `INSERT INTO portal_products
-         (name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::jsonb, $10, $11, $12, $13)
+         (name, slug, category_slug, sub_category, brand_name, images_json, short_description, description, specs_json, price, mrp, featured, status, stock_qty)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::jsonb, $10, $11, $12, $13, $14)
        RETURNING *`,
       [
         p.name,
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
         p.mrp ?? null,
         p.featured,
         p.status,
+        p.stockQty,
       ],
     );
 
@@ -114,8 +116,9 @@ export async function PUT(request: Request) {
            mrp = $11,
            featured = $12,
            status = $13,
+           stock_qty = $14,
            updated_at = NOW()
-       WHERE id = $14
+       WHERE id = $15
        RETURNING *`,
       [
         p.name,
@@ -131,6 +134,7 @@ export async function PUT(request: Request) {
         p.mrp ?? null,
         p.featured,
         p.status,
+        p.stockQty,
         p.id,
       ],
     );

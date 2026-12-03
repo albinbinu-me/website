@@ -2,10 +2,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Heart, MessageCircle } from 'lucide-react';
-import { content } from '@/content/site';
+import { useState } from 'react';
+import { Check, Heart, MessageCircle, ShoppingBag } from 'lucide-react';
+import { useCart } from '@/components/products/CartProvider';
 import { useShortlist } from '@/components/products/ShortlistProvider';
+import { content } from '@/content/site';
 import type { ProductItem } from '@/data/sample-catalog';
+import { isCartPurchasableProduct } from '@/lib/commerce';
 import { buildProductWhatsAppUrl, formatInrPrice } from '@/lib/whatsapp';
 
 interface ProductCardProps {
@@ -13,11 +16,15 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const { addItem } = useCart();
   const { isSaved, toggleItem } = useShortlist();
+  const [justAdded, setJustAdded] = useState(false);
+
   const saved = isSaved(product.slug);
   const primaryImage = product.images[0];
   const whatsappUrl = buildProductWhatsAppUrl(product.name, product.slug);
   const isAvailable = product.status === 'available';
+  const canAddToCart = isCartPurchasableProduct(product);
   const categoryLabel = product.subCategory
     ? `${product.categoryName} · ${product.subCategory}`
     : product.categoryName;
@@ -43,6 +50,28 @@ export function ProductCard({ product }: ProductCardProps) {
       price: product.price,
       mrp: product.mrp,
     });
+  };
+
+  const handleAddToCart = () => {
+    if (!canAddToCart || typeof product.price !== 'number') {
+      return;
+    }
+    addItem(
+      {
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        categorySlug: product.categorySlug,
+        categoryName: product.categoryName,
+        imageUrl: primaryImage?.url ?? '/images/logo.svg',
+        price: product.price,
+        mrp: product.mrp,
+        maxStock: Math.max(1, product.stockQty ?? 15),
+      },
+      1,
+    );
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1600);
   };
 
   return (
@@ -138,21 +167,61 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
 
           <div className="flex flex-col gap-2">
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#f5c518] px-4 text-xs font-bold text-[#1d1d1f] shadow-xs transition-colors hover:bg-[#e5b510]"
-            >
-              <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{content.productCard.whatsappQuickCta}</span>
-            </a>
-            <Link
-              href={`/products/${product.slug}`}
-              className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#d2d2d7] hover:bg-[#f0f1f4]"
-            >
-              {content.productCard.viewDetailsLabel}
-            </Link>
+            {canAddToCart ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#f5c518] px-4 text-xs font-bold text-[#1d1d1f] shadow-xs transition-colors hover:bg-[#e5b510]"
+                >
+                  {justAdded ? (
+                    <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">
+                    {justAdded
+                      ? content.productCard.addedToCartLabel
+                      : content.productCard.addToCartLabel}
+                  </span>
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href={`/products/${product.slug}`}
+                    className="inline-flex h-9 items-center justify-center rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] px-2 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#d2d2d7] hover:bg-[#f0f1f4]"
+                  >
+                    {content.productCard.viewDetailsLabel}
+                  </Link>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#e5e7eb] bg-white px-2 text-xs font-semibold text-[#15803d] transition-colors hover:bg-[#f0fdf4]"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{content.nav.whatsappCta}</span>
+                  </a>
+                </div>
+              </>
+            ) : (
+              <>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#f5c518] px-4 text-xs font-bold text-[#1d1d1f] shadow-xs transition-colors hover:bg-[#e5b510]"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{content.productCard.whatsappQuickCta}</span>
+                </a>
+                <Link
+                  href={`/products/${product.slug}`}
+                  className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#d2d2d7] hover:bg-[#f0f1f4]"
+                >
+                  {content.productCard.viewDetailsLabel}
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
