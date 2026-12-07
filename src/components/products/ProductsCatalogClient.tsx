@@ -300,7 +300,7 @@ function ProductsCatalogInner({ products, categories, urlCategory, urlQuery }: C
       </div>
 
       <FilterAccordionSection title={content.productsPage.categoriesFilterTitle}>
-        <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
+        <div className="space-y-1">
           <button
             type="button"
             onClick={() => navigateCategory('all')}
@@ -482,6 +482,57 @@ function ProductsCatalogInner({ products, categories, urlCategory, urlQuery }: C
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#faf6ee] via-[#faf6ee]/20 to-transparent" />
             </div>
           ) : null}
+        </div>
+      </div>
+
+      {/* Highlighted Category Quick-Switch Strip (visible on desktop & mobile) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a7b16]">
+            {content.productsPage.highlightStripHeading}
+          </p>
+          {selectedCategory !== 'all' ? (
+            <button
+              type="button"
+              onClick={() => navigateCategory('all')}
+              className="text-xs font-semibold text-[#1d1d1f] underline underline-offset-4 hover:text-[#9a7b16]"
+            >
+              {content.productsPage.allCategoriesLabel}
+            </button>
+          ) : null}
+        </div>
+        <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {sortedCategories.map((cat) => {
+            const isSelected = selectedCategory === cat.slug;
+            const count = categoryCounts.get(cat.slug) ?? 0;
+            const countText = `(${count})`;
+            return (
+              <button
+                key={cat.slug}
+                type="button"
+                onClick={() => navigateCategory(cat.slug)}
+                className={`group flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-xs transition-all ${
+                  isSelected
+                    ? 'border-[#1d1d1f] bg-[#1d1d1f] font-semibold text-white shadow-sm'
+                    : 'border-[#e5e2dc] bg-white text-[#1d1d1f] shadow-xs hover:-translate-y-0.5 hover:border-[#c9a227] hover:bg-[#faf9f6]'
+                }`}
+              >
+                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-[#eceae4] bg-[#f8f7f4]">
+                  <Image
+                    src={cat.image}
+                    alt={cat.name}
+                    fill
+                    sizes="28px"
+                    className="object-cover"
+                  />
+                </div>
+                <span className="whitespace-nowrap">{cat.name}</span>
+                <span className={`text-[11px] ${isSelected ? 'text-[#f5c518]' : 'text-[#6e6e73]'}`}>
+                  {countText}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

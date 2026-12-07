@@ -15,6 +15,21 @@ const POSTER_THEMES: Record<string, CardVisualStyle> = {
     gradient: 'from-[#7c2d12]/95 via-[#7c2d12]/60 to-black/15',
     accentPill: 'bg-[#f59e0b] text-[#111113]',
   },
+  flooring: {
+    image: '/images/categories/cat-flooring.svg',
+    gradient: 'from-[#3f2e18]/95 via-[#78350f]/60 to-black/10',
+    accentPill: 'bg-[#fde68a] text-[#451a03]',
+  },
+  'wall-paneling': {
+    image: '/images/categories/cat-wall-paneling.svg',
+    gradient: 'from-[#1e293b]/95 via-[#475569]/60 to-black/10',
+    accentPill: 'bg-[#fbbf24] text-[#111113]',
+  },
+  grass: {
+    image: '/images/banners/promo-turf-draincell.jpg',
+    gradient: 'from-[#022c22]/95 via-[#065f46]/55 to-black/15',
+    accentPill: 'bg-[#34d399] text-[#022c22]',
+  },
   lamps: {
     image: '/images/products/lamp-zen-petal-driftwood.jpg',
     gradient: 'from-[#451a03]/95 via-[#92400e]/55 to-black/15',
@@ -25,20 +40,35 @@ const POSTER_THEMES: Record<string, CardVisualStyle> = {
     gradient: 'from-[#3b0764]/95 via-[#6b21a8]/55 to-black/15',
     accentPill: 'bg-[#e9d5ff] text-[#2e1065]',
   },
-  grass: {
-    image: '/images/banners/promo-turf-draincell.jpg',
-    gradient: 'from-[#022c22]/95 via-[#065f46]/55 to-black/15',
-    accentPill: 'bg-[#34d399] text-[#022c22]',
+  partitions: {
+    image: '/images/categories/cat-partitions.svg',
+    gradient: 'from-[#172554]/95 via-[#1e3a8a]/55 to-black/15',
+    accentPill: 'bg-[#bfdbfe] text-[#172554]',
   },
-  'wood-craft': {
-    image: '/images/products/wood-craft-ring-candle-trio.jpg',
+  mirrors: {
+    image: '/images/categories/cat-mirrors.svg',
     gradient: 'from-[#881337]/95 via-[#9f1239]/55 to-black/15',
     accentPill: 'bg-[#fda4af] text-[#4c0519]',
+  },
+  'outdoor-furniture': {
+    image: '/images/categories/cat-outdoor-furniture.svg',
+    gradient: 'from-[#14532d]/95 via-[#166534]/55 to-black/15',
+    accentPill: 'bg-[#86efac] text-[#14532d]',
   },
   'vertical-wall-plants': {
     image: '/images/products/vertical-wall-3d-botanical.jpg',
     gradient: 'from-[#0f172a]/95 via-[#115e59]/60 to-black/15',
     accentPill: 'bg-[#5eead4] text-[#042f2e]',
+  },
+  gifts: {
+    image: '/images/categories/cat-gifts.svg',
+    gradient: 'from-[#7f1d1d]/95 via-[#b91c1c]/55 to-black/15',
+    accentPill: 'bg-[#fef08a] text-[#7f1d1d]',
+  },
+  'room-fragrance': {
+    image: '/images/categories/cat-room-fragrance.svg',
+    gradient: 'from-[#431407]/95 via-[#9a3412]/55 to-black/15',
+    accentPill: 'bg-[#fed7aa] text-[#431407]',
   },
 };
 

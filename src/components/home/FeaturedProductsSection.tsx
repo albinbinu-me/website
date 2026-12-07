@@ -20,22 +20,73 @@ export function FeaturedProductsSection({ products }: FeaturedProductsSectionPro
     if (selectedTab === 'value') {
       return typeof item.price === 'number' && item.price <= 2000;
     }
-    if (selectedTab === 'lamps_tabletop') {
-      return ['lamps', 'table-top'].includes(item.categorySlug);
+    if (selectedTab === 'flooring_panels') {
+      return ['flooring', 'wall-paneling', 'partitions', 'wallpaper'].includes(item.categorySlug);
     }
-    if (selectedTab === 'grass_drain') {
-      return ['grass', 'drain-cell'].includes(item.categorySlug);
+    if (selectedTab === 'grass_turf_tech') {
+      return ['grass', 'drain-cell', 'grass-paver', 'geo-textile'].includes(item.categorySlug);
+    }
+    if (selectedTab === 'mirrors_wall_art') {
+      return ['mirrors', 'clocks', 'metal-decor', 'islamic-decor', 'paintings'].includes(
+        item.categorySlug,
+      );
     }
     if (selectedTab === 'buddha_fountains') {
       return ['buddha', 'fountains'].includes(item.categorySlug);
     }
-    if (selectedTab === 'plants_walls') {
-      return ['plants', 'vertical-wall-plants', 'flowers', 'pots'].includes(item.categorySlug);
+    if (selectedTab === 'lamps_tabletop') {
+      return ['lamps', 'table-top', 'wood-craft'].includes(item.categorySlug);
+    }
+    if (selectedTab === 'plants_outdoor') {
+      return [
+        'plants',
+        'vertical-wall-plants',
+        'garden-fence',
+        'artificial-bushes',
+        'bonsai-cactus',
+        'outdoor-furniture',
+        'invisible-grill',
+        'pots',
+        'pot-stands',
+        'stone-pebbles',
+      ].includes(item.categorySlug);
+    }
+    if (selectedTab === 'gifts_fragrance') {
+      return ['gifts', 'curios', 'room-fragrance', 'key-holders', 'door-mats', 'vases'].includes(
+        item.categorySlug,
+      );
     }
     return item.featured;
   });
 
-  const displayProducts = (filtered.length > 0 ? filtered : allProducts).slice(0, 10);
+  const displayProducts =
+    selectedTab === 'all'
+      ? (() => {
+          const spotlightCategories = new Set([
+            'flooring',
+            'wall-paneling',
+            'partitions',
+            'outdoor-furniture',
+            'gifts',
+            'room-fragrance',
+            'garden-fence',
+          ]);
+          const seenSpotlights = new Set<string>();
+          const newHighlights = allProducts.filter((item) => {
+            if (
+              !spotlightCategories.has(item.categorySlug) ||
+              seenSpotlights.has(item.categorySlug)
+            ) {
+              return false;
+            }
+            seenSpotlights.add(item.categorySlug);
+            return true;
+          });
+          const featuredItems = filtered.slice(0, 6);
+          const merged = [...featuredItems, ...newHighlights];
+          return (merged.length > 0 ? merged : allProducts).slice(0, 12);
+        })()
+      : (filtered.length > 0 ? filtered : allProducts).slice(0, 12);
 
   function scrollShelf(direction: -1 | 1) {
     if (!shelfRef.current) {
