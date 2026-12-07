@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { Resend } from 'resend';
 import { content } from '@/content/site';
+import { revalidateStorefrontPaths } from '@/hooks/revalidate';
+import { dbQuery, dbTransaction } from '@/lib/db';
 import { formatInrPrice } from '@/lib/whatsapp';
 
 export function generateOrderNumber(): string {
@@ -210,4 +212,145 @@ export async function sendOrderEmailNotification(params: {
   }
 
   return { customerSent, showroomSent };
+}
+
+export async function markOrderPaidByOrderNumber(
+  orderNumber: string,
+  cfPaymentId = '',
+): Promise<{ paid: boolean; customerEmailSent: boolean }> {
+  const orderRes = await dbQuery<{
+    id: number;
+    order_token: string;
+    customer_name: string;
+    customer_phone: string;
+    customer_email: string;
+    address_line: string;
+    city: string;
+    state: string;
+    pincode: string;
+    delivery_method: string;
+    payment_method: string;
+    payment_status: string;
+    subtotal_inr: number;
+    shipping_inr: number;
+    total_inr: number;
+  }>(
+    `SELECT id, order_token, customer_name, customer_phone, customer_email,
+            address_line, city, state, pincode, delivery_method, payment_method,
+            payment_status, subtotal_inr, shipping_inr, total_inr
+     FROM portal_orders
+     WHERE order_number = $1
+     LIMIT 1`,
+    [orderNumber],
+  );
+
+  const order = orderRes.rows[0];
+  if (!order) {
+    return { paid: false, customerEmailSent: false };
+  }
+
+  if (order.payment_status === 'paid') {
+    return { paid: true, customerEmailSent: false };
+  }
+
+  await dbQuery(
+    `UPDATE portal_orders
+     SET payment_status = 'paid',
+         order_status = CASE WHEN order_status = 'pending' THEN 'confirmed' ELSE order_status END,
+         cf_payment_id = CASE WHEN $1 <> '' THEN $1 ELSE cf_payment_id END,
+         updated_at = NOW()
+     WHERE id = $2`,
+    [cfPaymentId, order.id],
+  );
+
+  const itemsRes = await dbQuery<OrderReceiptLineItem>(
+    `SELECT product_name AS "productName", quantity, unit_price_inr AS "unitPriceInr", line_total_inr AS "lineTotalInr"
+     FROM portal_order_items
+     WHERE order_id = $1
+     ORDER BY id ASC`,
+    [order.id],
+  );
+
+  const isShowroomPickup =
+    order.delivery_method === 'showroom_pickup' || order.payment_method === 'showroom_pickup';
+  const deliveryLabel =
+    order.delivery_method === 'showroom_pickup'
+      ? content.checkoutPage.deliveryPickupTitle
+      : order.delivery_method === 'kozhikode_local'
+        ? content.checkoutPage.deliveryKozhikodeTitle
+        : content.checkoutPage.deliveryCourierTitle;
+  const paymentLabel =
+    order.payment_method === 'cashfree'
+      ? content.checkoutPage.paymentCashfreeTitle
+      : content.checkoutPage.paymentShowroomTitle;
+  const destinationText = isShowroomPickup
+    ? content.contact.addressLine1
+    : [order.address_line, order.city, order.state, order.pincode].filter(Boolean).join(', ');
+
+  const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || content.brand.domain).replace(/\/+$/, '');
+  const receiptUrl = `${siteOrigin}/orders/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(order.order_token)}`;
+
+  const emailRes = await sendOrderEmailNotification({
+    orderNumber,
+    receiptUrl,
+    customerName: order.customer_name,
+    customerPhone: order.customer_phone,
+    customerEmail: order.customer_email,
+    paymentLabel: `${paymentLabel} (Paid)`,
+    deliveryLabel,
+    destinationText,
+    isShowroomPickup,
+    subtotalInr: order.subtotal_inr,
+    shippingInr: order.shipping_inr,
+    totalInr: order.total_inr,
+    items: itemsRes.rows,
+  });
+
+  return { paid: true, customerEmailSent: emailRes.customerSent };
+}
+
+export async function markOrderFailedAndRestoreStock(orderNumber: string): Promise<void> {
+  let stockRestored = false;
+
+  await dbTransaction(async (client) => {
+    const orderRes = await client.query<{ id: number; payment_status: string }>(
+      'SELECT id, payment_status FROM portal_orders WHERE order_number = $1 FOR UPDATE',
+      [orderNumber],
+    );
+    const order = orderRes.rows[0];
+    if (!order || order.payment_status === 'paid' || order.payment_status === 'failed') {
+      return;
+    }
+
+    const itemsRes = await client.query<{ product_id: number | null; quantity: number }>(
+      'SELECT product_id, quantity FROM portal_order_items WHERE order_id = $1',
+      [order.id],
+    );
+    for (const item of itemsRes.rows) {
+      if (item.product_id) {
+        await client.query(
+          `UPDATE portal_products
+           SET stock_qty = stock_qty + $1,
+               status = 'available',
+               updated_at = NOW()
+           WHERE id = $2`,
+          [item.quantity, item.product_id],
+        );
+        stockRestored = true;
+      }
+    }
+
+    await client.query(
+      `UPDATE portal_orders
+       SET payment_status = 'failed',
+           order_status = 'cancelled',
+           updated_at = NOW()
+       WHERE id = $1`,
+      [order.id],
+    );
+  });
+
+  if (stockRestored) {
+    revalidateStorefrontPaths(['/', '/products']);
+  }
 }

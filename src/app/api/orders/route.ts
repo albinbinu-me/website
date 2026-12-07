@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { content } from '@/content/site';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
+import { CashfreeApiError, createCashfreeOrder, getCashfreeConfig } from '@/lib/cashfree';
 import { calculateShippingInr, isQuoteOnlyCategory, isShowroomPickupOrder } from '@/lib/commerce';
 import { dbTransaction } from '@/lib/db';
 import { generateOrderNumber, generateOrderToken, sendOrderEmailNotification } from '@/lib/orders';
-import { buildWhatsAppUrl, formatInrPrice } from '@/lib/whatsapp';
 
 const createOrderSchema = z.object({
   customerName: z.string().trim().min(2),
@@ -17,7 +17,7 @@ const createOrderSchema = z.object({
   pincode: z.string().trim().max(12).optional().default(''),
   notes: z.string().trim().max(400).optional().default(''),
   deliveryMethod: z.enum(['showroom_pickup', 'kozhikode_local', 'india_courier']),
-  paymentMethod: z.enum(['whatsapp', 'showroom_pickup']),
+  paymentMethod: z.enum(['cashfree', 'showroom_pickup']),
   items: z
     .array(
       z.object({
@@ -81,6 +81,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const cashfreeCfg = getCashfreeConfig();
+    if (input.paymentMethod === 'cashfree' && !cashfreeCfg.enabled) {
+      return NextResponse.json(
+        { error: content.checkoutPage.paymentCashfreeUnavailable },
+        { status: 401 },
+      );
+    }
+
     // Consolidate duplicate slugs safely
     const qtyBySlug = new Map<string, number>();
     for (const entry of input.items) {
@@ -89,6 +97,14 @@ export async function POST(request: Request) {
 
     const orderNumber = generateOrderNumber();
     const orderToken = generateOrderToken();
+    const requestOrigin = (() => {
+      try {
+        return new URL(request.url).origin;
+      } catch {
+        return (process.env.NEXT_PUBLIC_SITE_URL || content.brand.domain).replace(/\/+$/, '');
+      }
+    })();
+    const returnUrl = `${requestOrigin}/orders/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(orderToken)}`;
 
     const created = await dbTransaction(async (client) => {
       const slugs = Array.from(qtyBySlug.keys());
@@ -160,21 +176,35 @@ export async function POST(request: Request) {
       const shippingInr = calculateShippingInr(effectiveDeliveryMethod, input.city, input.pincode);
       const totalInr = subtotalInr + shippingInr;
 
-      const initialPaymentStatus =
-        input.paymentMethod === 'whatsapp' ? 'whatsapp_pending' : 'pending';
-      const initialOrderStatus = isShowroomPickup ? 'confirmed' : 'pending';
+      let paymentSessionId = '';
+      if (input.paymentMethod === 'cashfree') {
+        const cfRes = await createCashfreeOrder({
+          orderId: orderNumber,
+          orderAmountInr: totalInr,
+          customerId: `cust_${digitsOnly.slice(-10)}`,
+          customerName: input.customerName,
+          customerPhone: input.customerPhone,
+          customerEmail: input.customerEmail ?? '',
+          returnUrl,
+        });
+        paymentSessionId = cfRes.paymentSessionId;
+      }
+
+      const initialPaymentStatus = 'pending';
+      const initialOrderStatus =
+        input.paymentMethod === 'showroom_pickup' ? 'confirmed' : 'pending';
 
       const orderRes = await client.query<{ id: number }>(
         `INSERT INTO portal_orders (
            order_number, order_token, customer_name, customer_phone, customer_email,
            address_line, city, state, pincode, notes,
            delivery_method, payment_method, payment_status, order_status,
-           subtotal_inr, shipping_inr, total_inr
+           subtotal_inr, shipping_inr, total_inr, cashfree_session_id
          ) VALUES (
            $1, $2, $3, $4, $5,
            $6, $7, $8, $9, $10,
            $11, $12, $13, $14,
-           $15, $16, $17
+           $15, $16, $17, $18
          ) RETURNING id`,
         [
           orderNumber,
@@ -194,6 +224,7 @@ export async function POST(request: Request) {
           subtotalInr,
           shippingInr,
           totalInr,
+          paymentSessionId,
         ],
       );
 
@@ -225,6 +256,7 @@ export async function POST(request: Request) {
         subtotalInr,
         shippingInr,
         totalInr,
+        paymentSessionId,
         soldOutTriggered,
         lineItems,
       };
@@ -242,8 +274,8 @@ export async function POST(request: Request) {
           : content.checkoutPage.deliveryCourierTitle;
 
     const paymentLabel =
-      input.paymentMethod === 'whatsapp'
-        ? content.checkoutPage.paymentWhatsappTitle
+      input.paymentMethod === 'cashfree'
+        ? content.checkoutPage.paymentCashfreeTitle
         : content.checkoutPage.paymentShowroomTitle;
 
     const destinationText = isShowroomPickup
@@ -257,7 +289,7 @@ export async function POST(request: Request) {
     const receiptUrl = `${siteOrigin}/orders/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(orderToken)}`;
 
     let emailReceiptSent = false;
-    if (isShowroomPickup || Boolean(input.customerEmail)) {
+    if (input.paymentMethod === 'showroom_pickup') {
       const emailResult = await sendOrderEmailNotification({
         orderNumber,
         receiptUrl,
@@ -281,35 +313,24 @@ export async function POST(request: Request) {
       emailReceiptSent = emailResult.customerSent;
     }
 
-    const whatsappMessage = [
-      `Hello Mall of Decor! I placed order *${orderNumber}* (${paymentLabel}).`,
-      `Customer: ${input.customerName} (${input.customerPhone})`,
-      `Fulfillment: ${deliveryLabel} — ${destinationText}`,
-      '',
-      'Items:',
-      ...created.lineItems.map(
-        (i, idx) => `${idx + 1}. ${i.name} × ${i.quantity} = ${formatInrPrice(i.lineTotalInr)}`,
-      ),
-      `Total Payable: ${formatInrPrice(created.totalInr)}`,
-      `Receipt: ${receiptUrl}`,
-    ].join('\n');
-
     return NextResponse.json(
       {
         orderNumber,
         orderToken,
+        paymentSessionId: created.paymentSessionId || null,
+        cashfreeMode: cashfreeCfg.mode,
         subtotalInr: created.subtotalInr,
         shippingInr: created.shippingInr,
         totalInr: created.totalInr,
         deliveryMethod: effectiveDeliveryMethod,
         paymentMethod: input.paymentMethod,
         emailReceiptSent,
-        whatsappUrl: buildWhatsAppUrl(whatsappMessage),
       },
       { status: 201 },
     );
   } catch (error) {
+    const status = error instanceof CashfreeApiError ? error.statusCode : 400;
     const msg = error instanceof Error ? error.message : 'Unable to process order right now.';
-    return NextResponse.json({ error: msg }, { status: 400 });
+    return NextResponse.json({ error: msg }, { status });
   }
 }

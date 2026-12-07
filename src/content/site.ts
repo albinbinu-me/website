@@ -871,7 +871,8 @@ export const content = {
       'Add clocks, lamps, Buddha idols, vases, or tabletop decor directly to checkout.',
     browseCta: 'Shop Collection',
     subtotalLabel: 'Subtotal',
-    shippingHint: 'Pay via WhatsApp or free Showroom Pickup at Mavoor Road - Kottoli Kozhikode',
+    shippingHint:
+      'Pay online via Cashfree (UPI / Cards / Netbanking) or Free Showroom Pickup at Kottoli',
     checkoutCta: 'Proceed to Checkout',
     clearAllLabel: 'Clear Cart',
     removeLabel: 'Remove item',
@@ -881,10 +882,10 @@ export const content = {
   },
 
   checkoutPage: {
-    eyebrow: 'Order Checkout',
+    eyebrow: 'Secure Checkout',
     title: 'Complete Your Order',
     subtitle:
-      'Choose Showroom Pickup or delivery, and pay via WhatsApp or at our Kottoli showroom.',
+      'Pay online via Cashfree (UPI, Cards, Netbanking) or select Showroom Pickup at Mavoor Road - Kottoli Kozhikode.',
     backToCartLabel: 'Browse More Decor',
     emptyTitle: 'Your cart is currently empty',
     emptyDescription: 'Add eligible home decor pieces to your cart before proceeding to checkout.',
@@ -913,14 +914,14 @@ export const content = {
     deliveryPickupDesc:
       'Collect from Mavoor Road - Kottoli Kozhikode & receive your confirmation email with receipt.',
     deliveryKozhikodeTitle: 'Kozhikode Local Delivery (Free)',
-    deliveryKozhikodeDesc:
-      'Complimentary dispatch across Kozhikode city & 673xxx PINs arranged via WhatsApp.',
-    deliveryCourierTitle: 'Pan-India Courier (₹149)',
-    deliveryCourierDesc: 'Flat ₹149 insured parcel shipping arranged after WhatsApp payment.',
-    paymentHeading: 'Accepted Payment Options',
-    paymentWhatsappTitle: 'Pay via WhatsApp',
-    paymentWhatsappDesc:
-      'Submit your order and send the receipt directly to our WhatsApp desk for UPI / GPay / QR payment & dispatch confirmation.',
+    deliveryKozhikodeDesc: 'Complimentary showroom dispatch across Kozhikode city & 673xxx PINs.',
+    deliveryCourierTitle: 'Pan-India Insured Courier (₹149)',
+    deliveryCourierDesc: 'Flat ₹149 protective parcel delivery across India.',
+    paymentHeading: 'Payment Method',
+    paymentCashfreeTitle: 'Pay Online via Cashfree',
+    paymentCashfreeDesc: 'UPI (GPay, PhonePe, Paytm), Debit/Credit Cards & Netbanking.',
+    paymentCashfreeUnavailable:
+      'Cashfree online gateway requires CASHFREE_APP_ID & CASHFREE_SECRET_KEY in environment variables; choose Showroom Pickup below.',
     paymentShowroomTitle: 'Showroom Pickup (Pay at Showroom)',
     paymentShowroomDesc:
       'Reserve items for pickup at Mavoor Road - Kottoli Kozhikode, receive an email receipt, and pay in person.',
@@ -929,22 +930,25 @@ export const content = {
     shippingLabel: 'Shipping / Pickup',
     freeShippingLabel: 'Free',
     totalLabel: 'Order Total',
-    placeOrderWhatsappCta: 'Confirm & Pay via WhatsApp',
+    placeOrderCashfreeCta: 'Pay Now via Cashfree',
     placeOrderShowroomCta: 'Confirm Showroom Pickup & Send Email Receipt',
-    placingOrderLabel: 'Confirming Order...',
+    placingOrderLabel: 'Processing Order...',
     validationNameRequired: 'Please enter your full name.',
     validationPhoneInvalid: 'Please enter a valid 10-digit phone number.',
     validationEmailRequiredForPickup:
       'Please enter a valid email address so we can send your showroom pickup confirmation and receipt.',
     validationAddressRequired: 'Please enter your delivery address, city, and PIN code.',
+    paymentCancelledOrIncomplete:
+      'Payment window closed before completion. No amount was settled — you can retry or select Showroom Pickup.',
+    paymentVerificationFailed:
+      'Could not verify payment completion yet. If money was debited, your order receipt page will update via webhook.',
   },
 
   orderConfirmationPage: {
     eyebrow: 'Order Receipt',
-    paidBadge: 'Payment Confirmed',
+    paidBadge: 'Payment Confirmed (Cashfree)',
     showroomPickupBadge: 'Showroom Pickup Confirmed',
-    whatsappPendingBadge: 'Order Placed — Pay via WhatsApp',
-    pendingBadge: 'Order Received',
+    pendingBadge: 'Awaiting Payment',
     cancelledBadge: 'Order Cancelled',
     headingPrefix: 'Thank you,',
     subtitle: 'We have saved your Mall of Decor order.',
@@ -956,9 +960,8 @@ export const content = {
     itemsHeading: 'Ordered Items',
     subtotalLabel: 'Subtotal',
     shippingLabel: 'Shipping / Pickup',
-    totalLabel: 'Total Payable',
+    totalLabel: 'Total Paid / Payable',
     continueShoppingCta: 'Continue Shopping',
-    whatsappPayNowCta: 'Complete Payment on WhatsApp',
     whatsappSupportCta: 'Track / Chat on WhatsApp',
     notFoundTitle: 'Order receipt not found',
     notFoundDescription: 'Check your order confirmation link or contact our Kottoli showroom.',
@@ -1348,8 +1351,8 @@ export const content = {
       statusShipped: 'Shipped',
       statusDelivered: 'Delivered',
       statusCancelled: 'Cancelled',
-      paymentPaid: 'Paid',
-      paymentWhatsapp: 'Pay via WhatsApp',
+      paymentPaid: 'Paid (Cashfree)',
+      paymentWhatsapp: 'WhatsApp Order',
       paymentShowroom: 'Showroom Pickup',
       paymentPending: 'Payment Pending',
       paymentFailed: 'Payment Failed',

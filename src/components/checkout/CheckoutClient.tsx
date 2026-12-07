@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
-import { ArrowLeft, MapPin, MessageCircle, ShoppingBag, Store, Truck } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, CreditCard, MapPin, ShoppingBag, Store, Truck } from 'lucide-react';
 import { useCart } from '@/components/products/CartProvider';
 import { content } from '@/content/site';
 import {
@@ -28,10 +28,37 @@ export function CheckoutClient() {
   const [pincode, setPincode] = useState('');
   const [notes, setNotes] = useState('');
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('showroom_pickup');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('whatsapp');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('showroom_pickup');
+  const [cashfreeEnabled, setCashfreeEnabled] = useState(false);
+  const [cashfreeMode, setCashfreeMode] = useState<'sandbox' | 'production'>('sandbox');
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/payments/cashfree/config')
+      .then(async (res) => {
+        if (!active || !res.ok) {
+          return;
+        }
+        const json = (await res.json()) as {
+          enabled?: boolean;
+          mode?: 'sandbox' | 'production';
+        };
+        if (active && json.enabled) {
+          setCashfreeEnabled(true);
+          setCashfreeMode(json.mode === 'production' ? 'production' : 'sandbox');
+          setPaymentMethod('cashfree');
+        }
+      })
+      .catch(() => {
+        // Fallback cleanly to Showroom Pickup if Cashfree config is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isShowroomPickup = isShowroomPickupOrder(deliveryMethod, paymentMethod);
   const shippingInr = calculateShippingInr(deliveryMethod, city, pincode);
@@ -103,20 +130,85 @@ export function CheckoutClient() {
         error?: string;
         orderNumber?: string;
         orderToken?: string;
+        paymentSessionId?: string | null;
+        cashfreeMode?: 'sandbox' | 'production';
         emailReceiptSent?: boolean;
       };
 
       if (!orderRes.ok || !orderJson.orderNumber || !orderJson.orderToken) {
         setErrorMessage(orderJson.error ?? content.adminPortal.common.genericError);
+        setSubmitting(false);
         return;
       }
 
-      const receiptUrl = `/orders/${encodeURIComponent(orderJson.orderNumber)}?token=${encodeURIComponent(orderJson.orderToken)}&emailSent=${orderJson.emailReceiptSent ? '1' : '0'}`;
-      clearCart();
-      router.push(receiptUrl);
+      const baseReceiptUrl = `/orders/${encodeURIComponent(orderJson.orderNumber)}?token=${encodeURIComponent(orderJson.orderToken)}`;
+
+      if (paymentMethod === 'showroom_pickup') {
+        clearCart();
+        router.push(`${baseReceiptUrl}&emailSent=${orderJson.emailReceiptSent ? '1' : '0'}`);
+        return;
+      }
+
+      if (!orderJson.paymentSessionId) {
+        setErrorMessage(content.checkoutPage.paymentCashfreeUnavailable);
+        setSubmitting(false);
+        return;
+      }
+
+      const { load } = await import('@cashfreepayments/cashfree-js');
+      const cashfree = await load({ mode: orderJson.cashfreeMode ?? cashfreeMode });
+      if (!cashfree) {
+        setErrorMessage(content.adminPortal.common.genericError);
+        setSubmitting(false);
+        return;
+      }
+
+      const checkoutResult = await cashfree.checkout({
+        paymentSessionId: orderJson.paymentSessionId,
+        redirectTarget: '_modal',
+      });
+
+      if (checkoutResult.error) {
+        setErrorMessage(
+          checkoutResult.error.message || content.checkoutPage.paymentCancelledOrIncomplete,
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      if (checkoutResult.redirect) {
+        return;
+      }
+
+      const verifyRes = await fetch('/api/payments/cashfree/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderNumber: orderJson.orderNumber,
+          orderToken: orderJson.orderToken,
+        }),
+      });
+      const verifyJson = (await verifyRes.json().catch(() => ({}))) as {
+        paid?: boolean;
+        emailSent?: boolean;
+        error?: string;
+      };
+
+      if (verifyRes.ok && verifyJson.paid) {
+        clearCart();
+        router.push(`${baseReceiptUrl}&emailSent=${verifyJson.emailSent ? '1' : '0'}`);
+        return;
+      }
+
+      setErrorMessage(
+        verifyJson.error ||
+          (checkoutResult.paymentDetails
+            ? content.checkoutPage.paymentVerificationFailed
+            : content.checkoutPage.paymentCancelledOrIncomplete),
+      );
+      setSubmitting(false);
     } catch {
       setErrorMessage(content.adminPortal.common.genericError);
-    } finally {
       setSubmitting(false);
     }
   }
@@ -329,8 +421,12 @@ export function CheckoutClient() {
                     checked={selected}
                     onChange={() => {
                       setDeliveryMethod(option.id);
-                      if (option.id !== 'showroom_pickup' && paymentMethod === 'showroom_pickup') {
-                        setPaymentMethod('whatsapp');
+                      if (
+                        option.id !== 'showroom_pickup' &&
+                        paymentMethod === 'showroom_pickup' &&
+                        cashfreeEnabled
+                      ) {
+                        setPaymentMethod('cashfree');
                       }
                     }}
                     className="mt-1 h-4 w-4 accent-[#1d1d1f]"
@@ -353,29 +449,31 @@ export function CheckoutClient() {
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3">
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                paymentMethod === 'whatsapp'
+              className={`flex items-start gap-3 rounded-xl border p-4 transition-colors ${
+                cashfreeEnabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-65'
+              } ${
+                paymentMethod === 'cashfree'
                   ? 'border-[#1d1d1f] bg-[#faf9f6]'
-                  : 'border-[#e5e7eb] bg-white hover:bg-[#fbfbfd]'
+                  : 'border-[#e5e7eb] bg-white'
               }`}
             >
               <input
                 type="radio"
                 name="paymentMethod"
-                checked={paymentMethod === 'whatsapp'}
-                onChange={() => setPaymentMethod('whatsapp')}
+                disabled={!cashfreeEnabled}
+                checked={paymentMethod === 'cashfree'}
+                onChange={() => setPaymentMethod('cashfree')}
                 className="mt-1 h-4 w-4 accent-[#1d1d1f]"
               />
-              <MessageCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d]"
-                aria-hidden="true"
-              />
+              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d]" aria-hidden="true" />
               <div>
                 <p className="text-sm font-semibold text-[#1d1d1f]">
-                  {content.checkoutPage.paymentWhatsappTitle}
+                  {content.checkoutPage.paymentCashfreeTitle}
                 </p>
                 <p className="mt-0.5 text-xs text-[#6e6e73]">
-                  {content.checkoutPage.paymentWhatsappDesc}
+                  {cashfreeEnabled
+                    ? content.checkoutPage.paymentCashfreeDesc
+                    : content.checkoutPage.paymentCashfreeUnavailable}
                 </p>
               </div>
             </label>
@@ -485,8 +583,8 @@ export function CheckoutClient() {
           >
             {submitting
               ? content.checkoutPage.placingOrderLabel
-              : paymentMethod === 'whatsapp'
-                ? content.checkoutPage.placeOrderWhatsappCta
+              : paymentMethod === 'cashfree'
+                ? content.checkoutPage.placeOrderCashfreeCta
                 : content.checkoutPage.placeOrderShowroomCta}
           </button>
         </div>

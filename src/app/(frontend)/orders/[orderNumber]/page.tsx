@@ -2,9 +2,15 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { CheckCircle2, MailCheck, MessageCircle } from 'lucide-react';
+import { ClearCartOnPaid } from '@/components/checkout/ClearCartOnPaid';
 import { content } from '@/content/site';
+import { fetchCashfreeOrderStatus, getCashfreeConfig } from '@/lib/cashfree';
 import { dbQuery } from '@/lib/db';
-import { timingSafeEqualHex } from '@/lib/orders';
+import {
+  markOrderFailedAndRestoreStock,
+  markOrderPaidByOrderNumber,
+  timingSafeEqualHex,
+} from '@/lib/orders';
 import { buildWhatsAppUrl, formatInrPrice } from '@/lib/whatsapp';
 
 export const dynamic = 'force-dynamic';
@@ -53,6 +59,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
 
   let matchedOrder: MatchedOrderRow | null = null;
   let orderItems: OrderItemRow[] = [];
+  let syncedEmailSent = false;
 
   if (orderNumber && token) {
     try {
@@ -76,6 +83,42 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
           [found.id],
         );
         orderItems = itemsRes.rows;
+
+        if (
+          matchedOrder.payment_method === 'cashfree' &&
+          matchedOrder.payment_status === 'pending' &&
+          getCashfreeConfig().enabled
+        ) {
+          try {
+            const cfStatus = await fetchCashfreeOrderStatus(matchedOrder.order_number);
+            if (cfStatus.orderStatus === 'PAID') {
+              const paidRes = await markOrderPaidByOrderNumber(
+                matchedOrder.order_number,
+                cfStatus.cfOrderId,
+              );
+              matchedOrder = {
+                ...matchedOrder,
+                payment_status: 'paid',
+                order_status:
+                  matchedOrder.order_status === 'pending' ? 'confirmed' : matchedOrder.order_status,
+              };
+              syncedEmailSent = paidRes.customerEmailSent;
+            } else if (
+              cfStatus.orderStatus === 'CANCELLED' ||
+              cfStatus.orderStatus === 'EXPIRED' ||
+              cfStatus.orderStatus === 'TERMINATED'
+            ) {
+              await markOrderFailedAndRestoreStock(matchedOrder.order_number);
+              matchedOrder = {
+                ...matchedOrder,
+                payment_status: 'failed',
+                order_status: 'cancelled',
+              };
+            }
+          } catch {
+            // Keep stored pending state cleanly if gateway lookup times out
+          }
+        }
       }
     } catch {
       matchedOrder = null;
@@ -108,15 +151,13 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
     matchedOrder.payment_method === 'showroom_pickup';
   const greetingHeading = `${content.orderConfirmationPage.headingPrefix} ${matchedOrder.customer_name}`;
   const statusBadge =
-    matchedOrder.order_status === 'cancelled'
+    matchedOrder.order_status === 'cancelled' || matchedOrder.payment_status === 'failed'
       ? content.orderConfirmationPage.cancelledBadge
       : matchedOrder.payment_status === 'paid'
         ? content.orderConfirmationPage.paidBadge
-        : matchedOrder.payment_method === 'whatsapp'
-          ? content.orderConfirmationPage.whatsappPendingBadge
-          : isShowroomPickup
-            ? content.orderConfirmationPage.showroomPickupBadge
-            : content.orderConfirmationPage.pendingBadge;
+        : isShowroomPickup
+          ? content.orderConfirmationPage.showroomPickupBadge
+          : content.orderConfirmationPage.pendingBadge;
 
   const deliveryLabel =
     matchedOrder.delivery_method === 'showroom_pickup'
@@ -126,8 +167,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
         : content.checkoutPage.deliveryCourierTitle;
 
   const paymentLabel =
-    matchedOrder.payment_method === 'whatsapp'
-      ? content.checkoutPage.paymentWhatsappTitle
+    matchedOrder.payment_method === 'cashfree'
+      ? content.checkoutPage.paymentCashfreeTitle
       : content.checkoutPage.paymentShowroomTitle;
 
   const destinationText = isShowroomPickup
@@ -137,7 +178,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
         .join(', ');
 
   const emailNoticeText =
-    emailSent === '1' && matchedOrder.customer_email
+    (emailSent === '1' || syncedEmailSent) && matchedOrder.customer_email
       ? `${content.orderConfirmationPage.emailReceiptSentPrefix} ${matchedOrder.customer_email}`
       : null;
 
@@ -151,17 +192,15 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
       (i, idx) =>
         `${idx + 1}. ${i.product_name} × ${i.quantity} = ${formatInrPrice(i.line_total_inr)}`,
     ),
-    `Total Payable: ${formatInrPrice(matchedOrder.total_inr)}`,
+    `Total: ${formatInrPrice(matchedOrder.total_inr)}`,
   ];
 
   const whatsappTrackUrl = buildWhatsAppUrl(whatsappMessageLines.join('\n'));
-  const whatsappCtaLabel =
-    matchedOrder.payment_method === 'whatsapp'
-      ? content.orderConfirmationPage.whatsappPayNowCta
-      : content.orderConfirmationPage.whatsappSupportCta;
+  const whatsappCtaLabel = content.orderConfirmationPage.whatsappSupportCta;
 
   return (
     <div className="bg-white py-12 sm:py-16">
+      <ClearCartOnPaid active={matchedOrder.payment_status === 'paid'} />
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-[#e5e7eb] bg-[#fbfbfd] p-6 shadow-xs sm:p-10">
           <div className="flex flex-wrap items-center justify-between gap-3">

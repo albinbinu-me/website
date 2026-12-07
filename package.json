@@ -13,6 +13,7 @@
     "seed": "tsx --env-file=.env src/seed/run.ts"
   },
   "dependencies": {
+    "@cashfreepayments/cashfree-js": "^1.0.7",
     "@types/pg": "^8.23.1",
     "lucide-react": "^1.0.1",
     "next": "^16.5.0",
