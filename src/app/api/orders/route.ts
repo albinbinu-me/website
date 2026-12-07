@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
+import Razorpay from 'razorpay';
 import { z } from 'zod';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
 import { calculateShippingInr, isQuoteOnlyCategory } from '@/lib/commerce';
 import { dbTransaction } from '@/lib/db';
 import { generateOrderNumber, generateOrderToken, sendOrderEmailNotification } from '@/lib/orders';
+
+class OrderRouteError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode: number) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
 
 const createOrderSchema = z.object({
   customerName: z.string().trim().min(2),
@@ -68,7 +78,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const razorpayKeyId = process.env.RAZORPAY_KEY_ID ?? '';
+    const razorpayKeyId =
+      process.env.RAZORPAY_KEY_ID ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
     const razorpaySecret = process.env.RAZORPAY_KEY_SECRET ?? '';
     if (input.paymentMethod === 'razorpay' && (!razorpayKeyId || !razorpaySecret)) {
       return NextResponse.json(
@@ -76,7 +87,7 @@ export async function POST(request: Request) {
           error:
             'Online payment gateway is not configured yet. Please select Cash on Delivery or Showroom Pickup.',
         },
-        { status: 400 },
+        { status: 401 },
       );
     }
 
@@ -158,34 +169,49 @@ export async function POST(request: Request) {
 
       const shippingInr = calculateShippingInr(input.deliveryMethod, input.city, input.pincode);
       const totalInr = subtotalInr + shippingInr;
+      const amountPaise = Math.round(totalInr * 100);
+
+      if (amountPaise < 100) {
+        throw new OrderRouteError('Minimum order amount is ₹1 (100 paise).', 400);
+      }
 
       let razorpayOrderId = '';
       if (input.paymentMethod === 'razorpay') {
-        const authToken = Buffer.from(`${razorpayKeyId}:${razorpaySecret}`).toString('base64');
-        const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Basic ${authToken}`,
-          },
-          body: JSON.stringify({
-            amount: totalInr * 100,
+        try {
+          const razorpay = new Razorpay({
+            key_id: razorpayKeyId,
+            key_secret: razorpaySecret,
+          });
+          const rzpOrder = await razorpay.orders.create({
+            amount: amountPaise,
             currency: 'INR',
             receipt: orderNumber,
             notes: {
               customer_name: input.customerName,
               customer_phone: input.customerPhone,
             },
-          }),
-        });
-        if (!rzpRes.ok) {
-          throw new Error('Unable to initialize Razorpay payment session. Please try again.');
+          });
+          if (!rzpOrder?.id) {
+            throw new OrderRouteError('Invalid payment order response from Razorpay.', 500);
+          }
+          razorpayOrderId = rzpOrder.id;
+        } catch (rzpErr) {
+          if (rzpErr instanceof OrderRouteError) {
+            throw rzpErr;
+          }
+          const sdkErr = rzpErr as { statusCode?: number; error?: { description?: string } };
+          if (sdkErr?.statusCode === 401) {
+            throw new OrderRouteError(
+              'Razorpay authentication failed. Please check API credentials.',
+              401,
+            );
+          }
+          throw new OrderRouteError(
+            sdkErr?.error?.description ||
+              'Unable to initialize Razorpay payment session. Please try again.',
+            500,
+          );
         }
-        const rzpJson = (await rzpRes.json()) as { id?: string };
-        if (!rzpJson.id) {
-          throw new Error('Invalid payment order response from Razorpay.');
-        }
-        razorpayOrderId = rzpJson.id;
       }
 
       const initialPaymentStatus = input.paymentMethod === 'cod' ? 'cod_pending' : 'pending';
@@ -283,6 +309,9 @@ export async function POST(request: Request) {
       {
         orderNumber,
         orderToken,
+        order_id: created.razorpayOrderId || null,
+        amount: created.totalInr * 100,
+        currency: 'INR',
         subtotalInr: created.subtotalInr,
         shippingInr: created.shippingInr,
         totalInr: created.totalInr,
@@ -293,7 +322,8 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
+    const status = error instanceof OrderRouteError ? error.statusCode : 400;
     const msg = error instanceof Error ? error.message : 'Unable to process order right now.';
-    return NextResponse.json({ error: msg }, { status: 400 });
+    return NextResponse.json({ error: msg }, { status });
   }
 }

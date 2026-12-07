@@ -145,6 +145,7 @@ export function CheckoutClient() {
 
       if (!orderRes.ok || !orderJson.orderNumber || !orderJson.orderToken) {
         setErrorMessage(orderJson.error ?? content.adminPortal.common.genericError);
+        setSubmitting(false);
         return;
       }
 
@@ -156,20 +157,24 @@ export function CheckoutClient() {
         return;
       }
 
-      if (!orderJson.razorpayOrderId || !orderJson.razorpayKeyId) {
+      const checkoutKeyId =
+        orderJson.razorpayKeyId ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
+      if (!orderJson.razorpayOrderId || !checkoutKeyId) {
         setErrorMessage(content.checkoutPage.paymentRazorpayUnavailable);
+        setSubmitting(false);
         return;
       }
 
       const loaded = await loadRazorpayScript();
       const win = window as RazorpayWindow;
       if (!loaded || !win.Razorpay) {
-        setErrorMessage(content.adminPortal.common.genericError);
+        setErrorMessage(content.checkoutPage.paymentScriptLoadFailed);
+        setSubmitting(false);
         return;
       }
 
       const rzp = new win.Razorpay({
-        key: orderJson.razorpayKeyId,
+        key: checkoutKeyId,
         amount: (orderJson.totalInr ?? totalInr) * 100,
         currency: 'INR',
         name: content.brand.name,
@@ -186,40 +191,49 @@ export function CheckoutClient() {
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          const verifyRes = await fetch('/api/payments/razorpay/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              orderNumber: orderJson.orderNumber,
-              orderToken: orderJson.orderToken,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            }),
-          });
-          if (!verifyRes.ok) {
-            setErrorMessage(content.adminPortal.common.genericError);
+          try {
+            const verifyRes = await fetch('/api/payments/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderNumber: orderJson.orderNumber,
+                orderToken: orderJson.orderToken,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              }),
+            });
+            const verifyJson = (await verifyRes.json().catch(() => ({}))) as { error?: string };
+            if (!verifyRes.ok) {
+              setErrorMessage(verifyJson.error ?? content.checkoutPage.paymentFailedFallback);
+              setSubmitting(false);
+              return;
+            }
+            clearCart();
+            router.push(receiptUrl);
+          } catch {
+            setErrorMessage(content.checkoutPage.paymentFailedFallback);
             setSubmitting(false);
-            return;
           }
-          clearCart();
-          router.push(receiptUrl);
         },
         modal: {
           ondismiss: () => {
+            setErrorMessage(content.checkoutPage.paymentCancelled);
             setSubmitting(false);
           },
         },
       });
 
-      rzp.on('payment.failed', () => {
-        setErrorMessage(content.adminPortal.common.genericError);
+      rzp.on('payment.failed', (response: unknown) => {
+        const failed = response as { error?: { description?: string } } | null;
+        setErrorMessage(failed?.error?.description || content.checkoutPage.paymentFailedFallback);
         setSubmitting(false);
       });
 
       rzp.open();
     } catch {
       setErrorMessage(content.adminPortal.common.genericError);
+      setSubmitting(false);
     } finally {
       if (paymentMethod === 'cod') {
         setSubmitting(false);

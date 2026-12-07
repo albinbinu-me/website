@@ -716,6 +716,12 @@ export const content = {
     validationNameRequired: 'Please enter your full name.',
     validationPhoneInvalid: 'Please enter a valid 10-digit phone number.',
     validationAddressRequired: 'Please enter your delivery address, city, and PIN code.',
+    paymentCancelled:
+      'Payment window closed before completion. No money was deducted — you can try again.',
+    paymentFailedFallback:
+      'Payment failed or was declined. Please try another method or choose Cash on Delivery.',
+    paymentScriptLoadFailed:
+      'Unable to load Razorpay Checkout right now. Please check your connection and try again.',
   },
 
   orderConfirmationPage: {
