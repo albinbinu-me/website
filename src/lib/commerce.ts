@@ -23,7 +23,7 @@ export const QUOTE_ONLY_CATEGORY_SLUGS = new Set([
 ]);
 
 export type DeliveryMethod = 'showroom_pickup' | 'kozhikode_local' | 'india_courier';
-export type PaymentMethod = 'cashfree' | 'showroom_pickup';
+export type PaymentMethod = 'razorpay' | 'showroom_pickup';
 export type PaymentStatus = 'pending' | 'whatsapp_pending' | 'paid' | 'failed';
 export type OrderStatus =
   'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';

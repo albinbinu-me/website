@@ -15,6 +15,76 @@ import {
 } from '@/lib/commerce';
 import { formatInrPrice } from '@/lib/whatsapp';
 
+interface RazorpaySuccessResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayFailureResponse {
+  error?: {
+    description?: string;
+  };
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (event: 'payment.failed', handler: (response: RazorpayFailureResponse) => void) => void;
+}
+
+interface RazorpayConstructor {
+  new (options: {
+    key: string;
+    amount: number;
+    currency: string;
+    name: string;
+    description: string;
+    order_id: string;
+    prefill: {
+      name: string;
+      email: string;
+      contact: string;
+    };
+    theme: {
+      color: string;
+    };
+    handler: (response: RazorpaySuccessResponse) => void;
+    modal: {
+      ondismiss: () => void;
+    };
+  }): RazorpayInstance;
+}
+
+interface RazorpayWindow extends Window {
+  Razorpay?: RazorpayConstructor;
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const win = window as RazorpayWindow;
+    if (win.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(win.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export function CheckoutClient() {
   const router = useRouter();
   const { items, subtotalInr, clearCart } = useCart();
@@ -29,31 +99,31 @@ export function CheckoutClient() {
   const [notes, setNotes] = useState('');
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('showroom_pickup');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('showroom_pickup');
-  const [cashfreeEnabled, setCashfreeEnabled] = useState(false);
-  const [cashfreeMode, setCashfreeMode] = useState<'sandbox' | 'production'>('sandbox');
+  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
+  const [razorpayKeyId, setRazorpayKeyId] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/payments/cashfree/config')
+    fetch('/api/payments/razorpay/config')
       .then(async (res) => {
         if (!active || !res.ok) {
           return;
         }
         const json = (await res.json()) as {
           enabled?: boolean;
-          mode?: 'sandbox' | 'production';
+          keyId?: string;
         };
-        if (active && json.enabled) {
-          setCashfreeEnabled(true);
-          setCashfreeMode(json.mode === 'production' ? 'production' : 'sandbox');
-          setPaymentMethod('cashfree');
+        if (active && json.enabled && json.keyId) {
+          setRazorpayEnabled(true);
+          setRazorpayKeyId(json.keyId);
+          setPaymentMethod('razorpay');
         }
       })
       .catch(() => {
-        // Fallback cleanly to Showroom Pickup if Cashfree config is unavailable
+        // Fallback cleanly to Showroom Pickup if Razorpay config is unavailable
       });
     return () => {
       active = false;
@@ -130,8 +200,10 @@ export function CheckoutClient() {
         error?: string;
         orderNumber?: string;
         orderToken?: string;
-        paymentSessionId?: string | null;
-        cashfreeMode?: 'sandbox' | 'production';
+        amount?: number;
+        totalInr?: number;
+        razorpayOrderId?: string | null;
+        razorpayKeyId?: string | null;
         emailReceiptSent?: boolean;
       };
 
@@ -141,7 +213,9 @@ export function CheckoutClient() {
         return;
       }
 
-      const baseReceiptUrl = `/orders/${encodeURIComponent(orderJson.orderNumber)}?token=${encodeURIComponent(orderJson.orderToken)}`;
+      const orderNumber = orderJson.orderNumber;
+      const orderToken = orderJson.orderToken;
+      const baseReceiptUrl = `/orders/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(orderToken)}`;
 
       if (paymentMethod === 'showroom_pickup') {
         clearCart();
@@ -149,64 +223,85 @@ export function CheckoutClient() {
         return;
       }
 
-      if (!orderJson.paymentSessionId) {
-        setErrorMessage(content.checkoutPage.paymentCashfreeUnavailable);
+      const checkoutKeyId = orderJson.razorpayKeyId || razorpayKeyId;
+      if (!orderJson.razorpayOrderId || !checkoutKeyId) {
+        setErrorMessage(content.checkoutPage.paymentRazorpayUnavailable);
         setSubmitting(false);
         return;
       }
 
-      const { load } = await import('@cashfreepayments/cashfree-js');
-      const cashfree = await load({ mode: orderJson.cashfreeMode ?? cashfreeMode });
-      if (!cashfree) {
-        setErrorMessage(content.adminPortal.common.genericError);
+      const scriptLoaded = await loadRazorpayScript();
+      const win = window as RazorpayWindow;
+      if (!scriptLoaded || !win.Razorpay) {
+        setErrorMessage(content.checkoutPage.paymentScriptLoadFailed);
         setSubmitting(false);
         return;
       }
 
-      const checkoutResult = await cashfree.checkout({
-        paymentSessionId: orderJson.paymentSessionId,
-        redirectTarget: '_modal',
+      let settled = false;
+      const rzp = new win.Razorpay({
+        key: checkoutKeyId,
+        amount: orderJson.amount ?? Math.round((orderJson.totalInr ?? totalInr) * 100),
+        currency: 'INR',
+        name: content.brand.name,
+        description: orderNumber,
+        order_id: orderJson.razorpayOrderId,
+        prefill: {
+          name: customerName.trim(),
+          email: customerEmail.trim(),
+          contact: customerPhone.trim(),
+        },
+        theme: {
+          color: '#1d1d1f',
+        },
+        handler: async (response) => {
+          settled = true;
+          try {
+            const verifyRes = await fetch('/api/payments/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderNumber,
+                orderToken,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              }),
+            });
+            const verifyJson = (await verifyRes.json().catch(() => ({}))) as {
+              ok?: boolean;
+              emailSent?: boolean;
+              error?: string;
+            };
+            if (!verifyRes.ok || !verifyJson.ok) {
+              setErrorMessage(verifyJson.error || content.checkoutPage.paymentVerificationFailed);
+              setSubmitting(false);
+              return;
+            }
+            clearCart();
+            router.push(`${baseReceiptUrl}&emailSent=${verifyJson.emailSent ? '1' : '0'}`);
+          } catch {
+            setErrorMessage(content.checkoutPage.paymentVerificationFailed);
+            setSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            if (!settled) {
+              setErrorMessage(content.checkoutPage.paymentCancelled);
+              setSubmitting(false);
+            }
+          },
+        },
       });
 
-      if (checkoutResult.error) {
-        setErrorMessage(
-          checkoutResult.error.message || content.checkoutPage.paymentCancelledOrIncomplete,
-        );
+      rzp.on('payment.failed', (failed) => {
+        settled = true;
+        setErrorMessage(failed?.error?.description || content.checkoutPage.paymentFailedFallback);
         setSubmitting(false);
-        return;
-      }
-
-      if (checkoutResult.redirect) {
-        return;
-      }
-
-      const verifyRes = await fetch('/api/payments/cashfree/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderNumber: orderJson.orderNumber,
-          orderToken: orderJson.orderToken,
-        }),
       });
-      const verifyJson = (await verifyRes.json().catch(() => ({}))) as {
-        paid?: boolean;
-        emailSent?: boolean;
-        error?: string;
-      };
 
-      if (verifyRes.ok && verifyJson.paid) {
-        clearCart();
-        router.push(`${baseReceiptUrl}&emailSent=${verifyJson.emailSent ? '1' : '0'}`);
-        return;
-      }
-
-      setErrorMessage(
-        verifyJson.error ||
-          (checkoutResult.paymentDetails
-            ? content.checkoutPage.paymentVerificationFailed
-            : content.checkoutPage.paymentCancelledOrIncomplete),
-      );
-      setSubmitting(false);
+      rzp.open();
     } catch {
       setErrorMessage(content.adminPortal.common.genericError);
       setSubmitting(false);
@@ -424,9 +519,9 @@ export function CheckoutClient() {
                       if (
                         option.id !== 'showroom_pickup' &&
                         paymentMethod === 'showroom_pickup' &&
-                        cashfreeEnabled
+                        razorpayEnabled
                       ) {
-                        setPaymentMethod('cashfree');
+                        setPaymentMethod('razorpay');
                       }
                     }}
                     className="mt-1 h-4 w-4 accent-[#1d1d1f]"
@@ -450,9 +545,9 @@ export function CheckoutClient() {
           <div className="mt-4 grid grid-cols-1 gap-3">
             <label
               className={`flex items-start gap-3 rounded-xl border p-4 transition-colors ${
-                cashfreeEnabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-65'
+                razorpayEnabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-65'
               } ${
-                paymentMethod === 'cashfree'
+                paymentMethod === 'razorpay'
                   ? 'border-[#1d1d1f] bg-[#faf9f6]'
                   : 'border-[#e5e7eb] bg-white'
               }`}
@@ -460,20 +555,20 @@ export function CheckoutClient() {
               <input
                 type="radio"
                 name="paymentMethod"
-                disabled={!cashfreeEnabled}
-                checked={paymentMethod === 'cashfree'}
-                onChange={() => setPaymentMethod('cashfree')}
+                disabled={!razorpayEnabled}
+                checked={paymentMethod === 'razorpay'}
+                onChange={() => setPaymentMethod('razorpay')}
                 className="mt-1 h-4 w-4 accent-[#1d1d1f]"
               />
               <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d]" aria-hidden="true" />
               <div>
                 <p className="text-sm font-semibold text-[#1d1d1f]">
-                  {content.checkoutPage.paymentCashfreeTitle}
+                  {content.checkoutPage.paymentRazorpayTitle}
                 </p>
                 <p className="mt-0.5 text-xs text-[#6e6e73]">
-                  {cashfreeEnabled
-                    ? content.checkoutPage.paymentCashfreeDesc
-                    : content.checkoutPage.paymentCashfreeUnavailable}
+                  {razorpayEnabled
+                    ? content.checkoutPage.paymentRazorpayDesc
+                    : content.checkoutPage.paymentRazorpayUnavailable}
                 </p>
               </div>
             </label>
@@ -583,8 +678,8 @@ export function CheckoutClient() {
           >
             {submitting
               ? content.checkoutPage.placingOrderLabel
-              : paymentMethod === 'cashfree'
-                ? content.checkoutPage.placeOrderCashfreeCta
+              : paymentMethod === 'razorpay'
+                ? content.checkoutPage.placeOrderRazorpayCta
                 : content.checkoutPage.placeOrderShowroomCta}
           </button>
         </div>

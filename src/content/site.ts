@@ -872,7 +872,7 @@ export const content = {
     browseCta: 'Shop Collection',
     subtotalLabel: 'Subtotal',
     shippingHint:
-      'Pay online via Cashfree (UPI / Cards / Netbanking) or Free Showroom Pickup at Kottoli',
+      'Pay online via Razorpay (UPI / Cards / Netbanking) or Free Showroom Pickup at Kottoli',
     checkoutCta: 'Proceed to Checkout',
     clearAllLabel: 'Clear Cart',
     removeLabel: 'Remove item',
@@ -885,7 +885,7 @@ export const content = {
     eyebrow: 'Secure Checkout',
     title: 'Complete Your Order',
     subtitle:
-      'Pay online via Cashfree (UPI, Cards, Netbanking) or select Showroom Pickup at Mavoor Road - Kottoli Kozhikode.',
+      'Pay online via Razorpay (UPI, Cards, Netbanking) or select Showroom Pickup at Mavoor Road - Kottoli Kozhikode.',
     backToCartLabel: 'Browse More Decor',
     emptyTitle: 'Your cart is currently empty',
     emptyDescription: 'Add eligible home decor pieces to your cart before proceeding to checkout.',
@@ -918,10 +918,10 @@ export const content = {
     deliveryCourierTitle: 'Pan-India Insured Courier (₹149)',
     deliveryCourierDesc: 'Flat ₹149 protective parcel delivery across India.',
     paymentHeading: 'Payment Method',
-    paymentCashfreeTitle: 'Pay Online via Cashfree',
-    paymentCashfreeDesc: 'UPI (GPay, PhonePe, Paytm), Debit/Credit Cards & Netbanking.',
-    paymentCashfreeUnavailable:
-      'Cashfree online gateway requires CASHFREE_APP_ID & CASHFREE_SECRET_KEY in environment variables; choose Showroom Pickup below.',
+    paymentRazorpayTitle: 'Pay Online via Razorpay',
+    paymentRazorpayDesc: 'UPI (GPay, PhonePe, Paytm), Debit/Credit Cards & Netbanking.',
+    paymentRazorpayUnavailable:
+      'Online Razorpay checkout requires RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in server env; choose Showroom Pickup below.',
     paymentShowroomTitle: 'Showroom Pickup (Pay at Showroom)',
     paymentShowroomDesc:
       'Reserve items for pickup at Mavoor Road - Kottoli Kozhikode, receive an email receipt, and pay in person.',
@@ -930,7 +930,7 @@ export const content = {
     shippingLabel: 'Shipping / Pickup',
     freeShippingLabel: 'Free',
     totalLabel: 'Order Total',
-    placeOrderCashfreeCta: 'Pay Now via Cashfree',
+    placeOrderRazorpayCta: 'Pay Now via Razorpay',
     placeOrderShowroomCta: 'Confirm Showroom Pickup & Send Email Receipt',
     placingOrderLabel: 'Processing Order...',
     validationNameRequired: 'Please enter your full name.',
@@ -938,15 +938,19 @@ export const content = {
     validationEmailRequiredForPickup:
       'Please enter a valid email address so we can send your showroom pickup confirmation and receipt.',
     validationAddressRequired: 'Please enter your delivery address, city, and PIN code.',
-    paymentCancelledOrIncomplete:
-      'Payment window closed before completion. No amount was settled — you can retry or select Showroom Pickup.',
+    paymentCancelled:
+      'Payment window closed before completion. No amount was deducted — you can retry or select Showroom Pickup.',
+    paymentFailedFallback:
+      'Payment could not be completed. Please try again or choose Showroom Pickup.',
+    paymentScriptLoadFailed:
+      'Unable to load Razorpay Checkout right now. Please check your connection and try again.',
     paymentVerificationFailed:
       'Could not verify payment completion yet. If money was debited, your order receipt page will update via webhook.',
   },
 
   orderConfirmationPage: {
     eyebrow: 'Order Receipt',
-    paidBadge: 'Payment Confirmed (Cashfree)',
+    paidBadge: 'Payment Confirmed (Razorpay)',
     showroomPickupBadge: 'Showroom Pickup Confirmed',
     pendingBadge: 'Awaiting Payment',
     cancelledBadge: 'Order Cancelled',
@@ -1351,7 +1355,7 @@ export const content = {
       statusShipped: 'Shipped',
       statusDelivered: 'Delivered',
       statusCancelled: 'Cancelled',
-      paymentPaid: 'Paid (Cashfree)',
+      paymentPaid: 'Paid (Razorpay)',
       paymentWhatsapp: 'WhatsApp Order',
       paymentShowroom: 'Showroom Pickup',
       paymentPending: 'Payment Pending',

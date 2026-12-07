@@ -43,6 +43,28 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
+export function verifyRazorpayPaymentSignature(
+  razorpayOrderId: string,
+  razorpayPaymentId: string,
+  signature: string,
+  secret: string,
+): boolean {
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+    .digest('hex');
+  return timingSafeEqualHex(expected, signature);
+}
+
+export function verifyRazorpayWebhookSignature(
+  rawBody: string,
+  signature: string,
+  webhookSecret: string,
+): boolean {
+  const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
+  return timingSafeEqualHex(expected, signature);
+}
+
 export interface OrderReceiptLineItem {
   productName: string;
   quantity: number;
@@ -216,7 +238,7 @@ export async function sendOrderEmailNotification(params: {
 
 export async function markOrderPaidByOrderNumber(
   orderNumber: string,
-  cfPaymentId = '',
+  razorpayPaymentId = '',
 ): Promise<{ paid: boolean; customerEmailSent: boolean }> {
   const orderRes = await dbQuery<{
     id: number;
@@ -257,10 +279,10 @@ export async function markOrderPaidByOrderNumber(
     `UPDATE portal_orders
      SET payment_status = 'paid',
          order_status = CASE WHEN order_status = 'pending' THEN 'confirmed' ELSE order_status END,
-         cf_payment_id = CASE WHEN $1 <> '' THEN $1 ELSE cf_payment_id END,
+         razorpay_payment_id = CASE WHEN $1 <> '' THEN $1 ELSE razorpay_payment_id END,
          updated_at = NOW()
      WHERE id = $2`,
-    [cfPaymentId, order.id],
+    [razorpayPaymentId, order.id],
   );
 
   const itemsRes = await dbQuery<OrderReceiptLineItem>(
@@ -280,8 +302,8 @@ export async function markOrderPaidByOrderNumber(
         ? content.checkoutPage.deliveryKozhikodeTitle
         : content.checkoutPage.deliveryCourierTitle;
   const paymentLabel =
-    order.payment_method === 'cashfree'
-      ? content.checkoutPage.paymentCashfreeTitle
+    order.payment_method === 'razorpay'
+      ? content.checkoutPage.paymentRazorpayTitle
       : content.checkoutPage.paymentShowroomTitle;
   const destinationText = isShowroomPickup
     ? content.contact.addressLine1

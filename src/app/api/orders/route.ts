@@ -1,11 +1,31 @@
 import { NextResponse } from 'next/server';
+import Razorpay from 'razorpay';
 import { z } from 'zod';
 import { content } from '@/content/site';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
-import { CashfreeApiError, createCashfreeOrder, getCashfreeConfig } from '@/lib/cashfree';
 import { calculateShippingInr, isQuoteOnlyCategory, isShowroomPickupOrder } from '@/lib/commerce';
 import { dbTransaction } from '@/lib/db';
 import { generateOrderNumber, generateOrderToken, sendOrderEmailNotification } from '@/lib/orders';
+
+class OrderRouteError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode: number) {
+    super(message);
+    this.name = 'OrderRouteError';
+    this.statusCode = statusCode;
+  }
+}
+
+function getRazorpayCredentials(): { enabled: boolean; keyId: string; keySecret: string } {
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim() || '';
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || '';
+  return {
+    enabled: Boolean(keyId && keySecret),
+    keyId,
+    keySecret,
+  };
+}
 
 const createOrderSchema = z.object({
   customerName: z.string().trim().min(2),
@@ -17,7 +37,7 @@ const createOrderSchema = z.object({
   pincode: z.string().trim().max(12).optional().default(''),
   notes: z.string().trim().max(400).optional().default(''),
   deliveryMethod: z.enum(['showroom_pickup', 'kozhikode_local', 'india_courier']),
-  paymentMethod: z.enum(['cashfree', 'showroom_pickup']),
+  paymentMethod: z.enum(['razorpay', 'showroom_pickup']),
   items: z
     .array(
       z.object({
@@ -81,10 +101,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const cashfreeCfg = getCashfreeConfig();
-    if (input.paymentMethod === 'cashfree' && !cashfreeCfg.enabled) {
+    const razorpayCfg = getRazorpayCredentials();
+    if (input.paymentMethod === 'razorpay' && !razorpayCfg.enabled) {
       return NextResponse.json(
-        { error: content.checkoutPage.paymentCashfreeUnavailable },
+        { error: content.checkoutPage.paymentRazorpayUnavailable },
         { status: 401 },
       );
     }
@@ -97,14 +117,6 @@ export async function POST(request: Request) {
 
     const orderNumber = generateOrderNumber();
     const orderToken = generateOrderToken();
-    const requestOrigin = (() => {
-      try {
-        return new URL(request.url).origin;
-      } catch {
-        return (process.env.NEXT_PUBLIC_SITE_URL || content.brand.domain).replace(/\/+$/, '');
-      }
-    })();
-    const returnUrl = `${requestOrigin}/orders/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(orderToken)}`;
 
     const created = await dbTransaction(async (client) => {
       const slugs = Array.from(qtyBySlug.keys());
@@ -175,19 +187,41 @@ export async function POST(request: Request) {
 
       const shippingInr = calculateShippingInr(effectiveDeliveryMethod, input.city, input.pincode);
       const totalInr = subtotalInr + shippingInr;
+      const amountPaise = Math.round(totalInr * 100);
 
-      let paymentSessionId = '';
-      if (input.paymentMethod === 'cashfree') {
-        const cfRes = await createCashfreeOrder({
-          orderId: orderNumber,
-          orderAmountInr: totalInr,
-          customerId: `cust_${digitsOnly.slice(-10)}`,
-          customerName: input.customerName,
-          customerPhone: input.customerPhone,
-          customerEmail: input.customerEmail ?? '',
-          returnUrl,
+      let razorpayOrderId = '';
+      if (input.paymentMethod === 'razorpay') {
+        if (amountPaise < 100) {
+          throw new OrderRouteError('Minimum online payment order total is Rs 1.', 400);
+        }
+
+        const razorpay = new Razorpay({
+          key_id: razorpayCfg.keyId,
+          key_secret: razorpayCfg.keySecret,
         });
-        paymentSessionId = cfRes.paymentSessionId;
+
+        try {
+          const rzpOrder = await razorpay.orders.create({
+            amount: amountPaise,
+            currency: 'INR',
+            receipt: orderNumber,
+            notes: {
+              customer_name: input.customerName.slice(0, 60),
+              customer_phone: input.customerPhone.slice(0, 20),
+              delivery_method: effectiveDeliveryMethod,
+            },
+          });
+          razorpayOrderId = rzpOrder.id;
+        } catch (err) {
+          const maybeErr = err as { statusCode?: number; error?: { description?: string } };
+          const status = maybeErr.statusCode === 401 ? 401 : 500;
+          const message =
+            status === 401
+              ? content.checkoutPage.paymentRazorpayUnavailable
+              : maybeErr.error?.description ||
+                'Unable to initiate Razorpay checkout order. Please try again.';
+          throw new OrderRouteError(message, status);
+        }
       }
 
       const initialPaymentStatus = 'pending';
@@ -199,7 +233,7 @@ export async function POST(request: Request) {
            order_number, order_token, customer_name, customer_phone, customer_email,
            address_line, city, state, pincode, notes,
            delivery_method, payment_method, payment_status, order_status,
-           subtotal_inr, shipping_inr, total_inr, cashfree_session_id
+           subtotal_inr, shipping_inr, total_inr, razorpay_order_id
          ) VALUES (
            $1, $2, $3, $4, $5,
            $6, $7, $8, $9, $10,
@@ -224,7 +258,7 @@ export async function POST(request: Request) {
           subtotalInr,
           shippingInr,
           totalInr,
-          paymentSessionId,
+          razorpayOrderId,
         ],
       );
 
@@ -256,7 +290,8 @@ export async function POST(request: Request) {
         subtotalInr,
         shippingInr,
         totalInr,
-        paymentSessionId,
+        amountPaise,
+        razorpayOrderId,
         soldOutTriggered,
         lineItems,
       };
@@ -274,8 +309,8 @@ export async function POST(request: Request) {
           : content.checkoutPage.deliveryCourierTitle;
 
     const paymentLabel =
-      input.paymentMethod === 'cashfree'
-        ? content.checkoutPage.paymentCashfreeTitle
+      input.paymentMethod === 'razorpay'
+        ? content.checkoutPage.paymentRazorpayTitle
         : content.checkoutPage.paymentShowroomTitle;
 
     const destinationText = isShowroomPickup
@@ -317,8 +352,11 @@ export async function POST(request: Request) {
       {
         orderNumber,
         orderToken,
-        paymentSessionId: created.paymentSessionId || null,
-        cashfreeMode: cashfreeCfg.mode,
+        order_id: created.razorpayOrderId || null,
+        amount: created.amountPaise,
+        currency: 'INR',
+        razorpayOrderId: created.razorpayOrderId || null,
+        razorpayKeyId: input.paymentMethod === 'razorpay' ? razorpayCfg.keyId : null,
         subtotalInr: created.subtotalInr,
         shippingInr: created.shippingInr,
         totalInr: created.totalInr,
@@ -329,7 +367,7 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    const status = error instanceof CashfreeApiError ? error.statusCode : 400;
+    const status = error instanceof OrderRouteError ? error.statusCode : 400;
     const msg = error instanceof Error ? error.message : 'Unable to process order right now.';
     return NextResponse.json({ error: msg }, { status });
   }

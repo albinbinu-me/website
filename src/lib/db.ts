@@ -297,8 +297,6 @@ export async function ensureSchema(): Promise<void> {
           total_inr INTEGER NOT NULL,
           razorpay_order_id TEXT NOT NULL DEFAULT '',
           razorpay_payment_id TEXT NOT NULL DEFAULT '',
-          cashfree_session_id TEXT NOT NULL DEFAULT '',
-          cf_payment_id TEXT NOT NULL DEFAULT '',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
@@ -321,13 +319,11 @@ export async function ensureSchema(): Promise<void> {
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS stock_qty INTEGER NOT NULL DEFAULT 15;
         ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
-        ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS cashfree_session_id TEXT NOT NULL DEFAULT '';
-        ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS cf_payment_id TEXT NOT NULL DEFAULT '';
         ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_delivery_method_check;
         ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_payment_method_check;
         ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_payment_status_check;
         ALTER TABLE portal_orders ALTER COLUMN delivery_method SET DEFAULT 'showroom_pickup';
-        ALTER TABLE portal_orders ALTER COLUMN payment_method SET DEFAULT 'cashfree';
+        ALTER TABLE portal_orders ALTER COLUMN payment_method SET DEFAULT 'razorpay';
       `);
     })().catch((err) => {
       globalThis.__modSchemaPromise = undefined;
