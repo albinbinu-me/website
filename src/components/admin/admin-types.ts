@@ -137,8 +137,8 @@ export interface OrderRowDto {
   pincode: string;
   notes: string;
   delivery_method: 'kozhikode_local' | 'india_courier' | 'showroom_pickup';
-  payment_method: 'razorpay' | 'cod';
-  payment_status: 'pending' | 'paid' | 'failed' | 'cod_pending';
+  payment_method: 'whatsapp' | 'showroom_pickup' | 'cod' | 'razorpay';
+  payment_status: 'pending' | 'whatsapp_pending' | 'paid' | 'failed' | 'cod_pending';
   order_status: 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
   subtotal_inr: number;
   shipping_inr: number;

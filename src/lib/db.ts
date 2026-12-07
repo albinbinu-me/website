@@ -288,9 +288,9 @@ export async function ensureSchema(): Promise<void> {
           state TEXT NOT NULL DEFAULT 'Kerala',
           pincode TEXT NOT NULL DEFAULT '',
           notes TEXT NOT NULL DEFAULT '',
-          delivery_method TEXT NOT NULL CHECK (delivery_method IN ('kozhikode_local', 'india_courier', 'showroom_pickup')) DEFAULT 'kozhikode_local',
-          payment_method TEXT NOT NULL CHECK (payment_method IN ('razorpay', 'cod')) DEFAULT 'cod',
-          payment_status TEXT NOT NULL CHECK (payment_status IN ('pending', 'paid', 'failed', 'cod_pending')) DEFAULT 'pending',
+          delivery_method TEXT NOT NULL DEFAULT 'showroom_pickup',
+          payment_method TEXT NOT NULL DEFAULT 'whatsapp',
+          payment_status TEXT NOT NULL DEFAULT 'pending',
           order_status TEXT NOT NULL CHECK (order_status IN ('pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled')) DEFAULT 'pending',
           subtotal_inr INTEGER NOT NULL,
           shipping_inr INTEGER NOT NULL DEFAULT 0,
@@ -319,6 +319,11 @@ export async function ensureSchema(): Promise<void> {
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS stock_qty INTEGER NOT NULL DEFAULT 15;
         ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
+        ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_delivery_method_check;
+        ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_payment_method_check;
+        ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_payment_status_check;
+        ALTER TABLE portal_orders ALTER COLUMN delivery_method SET DEFAULT 'showroom_pickup';
+        ALTER TABLE portal_orders ALTER COLUMN payment_method SET DEFAULT 'whatsapp';
       `);
     })().catch((err) => {
       globalThis.__modSchemaPromise = undefined;

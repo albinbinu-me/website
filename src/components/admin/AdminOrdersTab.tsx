@@ -88,9 +88,11 @@ export function AdminOrdersTab({ orders, onRefresh }: AdminOrdersTabProps) {
                 ? content.adminPortal.orders.paymentPaid
                 : order.payment_status === 'failed'
                   ? content.adminPortal.orders.paymentFailed
-                  : order.payment_method === 'cod'
-                    ? content.adminPortal.orders.paymentCod
-                    : content.adminPortal.orders.paymentPending;
+                  : order.payment_method === 'whatsapp'
+                    ? content.adminPortal.orders.paymentWhatsapp
+                    : order.payment_method === 'showroom_pickup'
+                      ? content.adminPortal.orders.paymentShowroom
+                      : content.adminPortal.orders.paymentPending;
 
             const addressText =
               order.delivery_method === 'showroom_pickup'

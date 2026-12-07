@@ -2,11 +2,18 @@ import type { ProductItem } from '@/data/sample-catalog';
 
 export const QUOTE_ONLY_CATEGORY_SLUGS = new Set(['grass', 'drain-cell', 'wallpaper']);
 
-export type DeliveryMethod = 'kozhikode_local' | 'india_courier' | 'showroom_pickup';
-export type PaymentMethod = 'razorpay' | 'cod';
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cod_pending';
+export type DeliveryMethod = 'showroom_pickup' | 'kozhikode_local' | 'india_courier';
+export type PaymentMethod = 'whatsapp' | 'showroom_pickup';
+export type PaymentStatus = 'pending' | 'whatsapp_pending' | 'paid' | 'failed';
 export type OrderStatus =
   'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
+
+export function isShowroomPickupOrder(
+  deliveryMethod: DeliveryMethod,
+  paymentMethod: PaymentMethod,
+): boolean {
+  return deliveryMethod === 'showroom_pickup' || paymentMethod === 'showroom_pickup';
+}
 
 export const PAN_INDIA_COURIER_FEE_INR = 149;
 

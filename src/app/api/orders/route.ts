@@ -1,19 +1,11 @@
 import { NextResponse } from 'next/server';
-import Razorpay from 'razorpay';
 import { z } from 'zod';
+import { content } from '@/content/site';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
-import { calculateShippingInr, isQuoteOnlyCategory } from '@/lib/commerce';
+import { calculateShippingInr, isQuoteOnlyCategory, isShowroomPickupOrder } from '@/lib/commerce';
 import { dbTransaction } from '@/lib/db';
 import { generateOrderNumber, generateOrderToken, sendOrderEmailNotification } from '@/lib/orders';
-
-class OrderRouteError extends Error {
-  statusCode: number;
-
-  constructor(message: string, statusCode: number) {
-    super(message);
-    this.statusCode = statusCode;
-  }
-}
+import { buildWhatsAppUrl, formatInrPrice } from '@/lib/whatsapp';
 
 const createOrderSchema = z.object({
   customerName: z.string().trim().min(2),
@@ -24,8 +16,8 @@ const createOrderSchema = z.object({
   state: z.string().trim().max(100).optional().default('Kerala'),
   pincode: z.string().trim().max(12).optional().default(''),
   notes: z.string().trim().max(400).optional().default(''),
-  deliveryMethod: z.enum(['kozhikode_local', 'india_courier', 'showroom_pickup']),
-  paymentMethod: z.enum(['razorpay', 'cod']),
+  deliveryMethod: z.enum(['showroom_pickup', 'kozhikode_local', 'india_courier']),
+  paymentMethod: z.enum(['whatsapp', 'showroom_pickup']),
   items: z
     .array(
       z.object({
@@ -60,34 +52,32 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
+    const effectiveDeliveryMethod =
+      input.paymentMethod === 'showroom_pickup' ? 'showroom_pickup' : input.deliveryMethod;
+    const isShowroomPickup = isShowroomPickupOrder(effectiveDeliveryMethod, input.paymentMethod);
+
     const digitsOnly = input.customerPhone.replace(/\D/g, '');
     if (digitsOnly.length < 10) {
       return NextResponse.json(
-        { error: 'Please provide a valid 10-digit phone number.' },
+        { error: content.checkoutPage.validationPhoneInvalid },
+        { status: 400 },
+      );
+    }
+
+    if (isShowroomPickup && (!input.customerEmail || !input.customerEmail.includes('@'))) {
+      return NextResponse.json(
+        { error: content.checkoutPage.validationEmailRequiredForPickup },
         { status: 400 },
       );
     }
 
     if (
-      input.deliveryMethod !== 'showroom_pickup' &&
+      !isShowroomPickup &&
       (!input.addressLine.trim() || !input.city.trim() || !input.pincode.trim())
     ) {
       return NextResponse.json(
-        { error: 'Delivery address, city, and PIN code are required for home delivery.' },
+        { error: content.checkoutPage.validationAddressRequired },
         { status: 400 },
-      );
-    }
-
-    const razorpayKeyId =
-      process.env.RAZORPAY_KEY_ID ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
-    const razorpaySecret = process.env.RAZORPAY_KEY_SECRET ?? '';
-    if (input.paymentMethod === 'razorpay' && (!razorpayKeyId || !razorpaySecret)) {
-      return NextResponse.json(
-        {
-          error:
-            'Online payment gateway is not configured yet. Please select Cash on Delivery or Showroom Pickup.',
-        },
-        { status: 401 },
       );
     }
 
@@ -167,67 +157,24 @@ export async function POST(request: Request) {
         });
       }
 
-      const shippingInr = calculateShippingInr(input.deliveryMethod, input.city, input.pincode);
+      const shippingInr = calculateShippingInr(effectiveDeliveryMethod, input.city, input.pincode);
       const totalInr = subtotalInr + shippingInr;
-      const amountPaise = Math.round(totalInr * 100);
 
-      if (amountPaise < 100) {
-        throw new OrderRouteError('Minimum order amount is ₹1 (100 paise).', 400);
-      }
-
-      let razorpayOrderId = '';
-      if (input.paymentMethod === 'razorpay') {
-        try {
-          const razorpay = new Razorpay({
-            key_id: razorpayKeyId,
-            key_secret: razorpaySecret,
-          });
-          const rzpOrder = await razorpay.orders.create({
-            amount: amountPaise,
-            currency: 'INR',
-            receipt: orderNumber,
-            notes: {
-              customer_name: input.customerName,
-              customer_phone: input.customerPhone,
-            },
-          });
-          if (!rzpOrder?.id) {
-            throw new OrderRouteError('Invalid payment order response from Razorpay.', 500);
-          }
-          razorpayOrderId = rzpOrder.id;
-        } catch (rzpErr) {
-          if (rzpErr instanceof OrderRouteError) {
-            throw rzpErr;
-          }
-          const sdkErr = rzpErr as { statusCode?: number; error?: { description?: string } };
-          if (sdkErr?.statusCode === 401) {
-            throw new OrderRouteError(
-              'Razorpay authentication failed. Please check API credentials.',
-              401,
-            );
-          }
-          throw new OrderRouteError(
-            sdkErr?.error?.description ||
-              'Unable to initialize Razorpay payment session. Please try again.',
-            500,
-          );
-        }
-      }
-
-      const initialPaymentStatus = input.paymentMethod === 'cod' ? 'cod_pending' : 'pending';
-      const initialOrderStatus = input.paymentMethod === 'cod' ? 'confirmed' : 'pending';
+      const initialPaymentStatus =
+        input.paymentMethod === 'whatsapp' ? 'whatsapp_pending' : 'pending';
+      const initialOrderStatus = isShowroomPickup ? 'confirmed' : 'pending';
 
       const orderRes = await client.query<{ id: number }>(
         `INSERT INTO portal_orders (
            order_number, order_token, customer_name, customer_phone, customer_email,
            address_line, city, state, pincode, notes,
            delivery_method, payment_method, payment_status, order_status,
-           subtotal_inr, shipping_inr, total_inr, razorpay_order_id
+           subtotal_inr, shipping_inr, total_inr
          ) VALUES (
            $1, $2, $3, $4, $5,
            $6, $7, $8, $9, $10,
            $11, $12, $13, $14,
-           $15, $16, $17, $18
+           $15, $16, $17
          ) RETURNING id`,
         [
           orderNumber,
@@ -235,19 +182,18 @@ export async function POST(request: Request) {
           input.customerName,
           input.customerPhone,
           input.customerEmail ?? '',
-          input.addressLine,
-          input.city,
+          isShowroomPickup ? '' : input.addressLine,
+          isShowroomPickup ? 'Kozhikode' : input.city,
           input.state || 'Kerala',
-          input.pincode,
+          isShowroomPickup ? '' : input.pincode,
           input.notes,
-          input.deliveryMethod,
+          effectiveDeliveryMethod,
           input.paymentMethod,
           initialPaymentStatus,
           initialOrderStatus,
           subtotalInr,
           shippingInr,
           totalInr,
-          razorpayOrderId,
         ],
       );
 
@@ -279,7 +225,6 @@ export async function POST(request: Request) {
         subtotalInr,
         shippingInr,
         totalInr,
-        razorpayOrderId,
         soldOutTriggered,
         lineItems,
       };
@@ -289,41 +234,82 @@ export async function POST(request: Request) {
       revalidateStorefrontPaths(['/', '/products']);
     }
 
-    if (input.paymentMethod === 'cod') {
-      void sendOrderEmailNotification({
+    const deliveryLabel =
+      effectiveDeliveryMethod === 'showroom_pickup'
+        ? content.checkoutPage.deliveryPickupTitle
+        : effectiveDeliveryMethod === 'kozhikode_local'
+          ? content.checkoutPage.deliveryKozhikodeTitle
+          : content.checkoutPage.deliveryCourierTitle;
+
+    const paymentLabel =
+      input.paymentMethod === 'whatsapp'
+        ? content.checkoutPage.paymentWhatsappTitle
+        : content.checkoutPage.paymentShowroomTitle;
+
+    const destinationText = isShowroomPickup
+      ? content.contact.addressLine1
+      : [input.addressLine, input.city, input.state, input.pincode].filter(Boolean).join(', ');
+
+    const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || content.brand.domain).replace(
+      /\/+$/,
+      '',
+    );
+    const receiptUrl = `${siteOrigin}/orders/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(orderToken)}`;
+
+    let emailReceiptSent = false;
+    if (isShowroomPickup || Boolean(input.customerEmail)) {
+      const emailResult = await sendOrderEmailNotification({
         orderNumber,
+        receiptUrl,
         customerName: input.customerName,
         customerPhone: input.customerPhone,
         customerEmail: input.customerEmail ?? '',
-        paymentMethod: 'Cash on Delivery',
-        paymentStatus: 'cod_pending',
-        deliveryMethod: input.deliveryMethod,
+        paymentLabel,
+        deliveryLabel,
+        destinationText,
+        isShowroomPickup,
+        subtotalInr: created.subtotalInr,
+        shippingInr: created.shippingInr,
         totalInr: created.totalInr,
-        itemsSummary: created.lineItems.map(
-          (i) => `- ${i.name} × ${i.quantity} (₹${i.lineTotalInr})`,
-        ),
+        items: created.lineItems.map((i) => ({
+          productName: i.name,
+          quantity: i.quantity,
+          unitPriceInr: i.unitPriceInr,
+          lineTotalInr: i.lineTotalInr,
+        })),
       });
+      emailReceiptSent = emailResult.customerSent;
     }
+
+    const whatsappMessage = [
+      `Hello Mall of Decor! I placed order *${orderNumber}* (${paymentLabel}).`,
+      `Customer: ${input.customerName} (${input.customerPhone})`,
+      `Fulfillment: ${deliveryLabel} — ${destinationText}`,
+      '',
+      'Items:',
+      ...created.lineItems.map(
+        (i, idx) => `${idx + 1}. ${i.name} × ${i.quantity} = ${formatInrPrice(i.lineTotalInr)}`,
+      ),
+      `Total Payable: ${formatInrPrice(created.totalInr)}`,
+      `Receipt: ${receiptUrl}`,
+    ].join('\n');
 
     return NextResponse.json(
       {
         orderNumber,
         orderToken,
-        order_id: created.razorpayOrderId || null,
-        amount: created.totalInr * 100,
-        currency: 'INR',
         subtotalInr: created.subtotalInr,
         shippingInr: created.shippingInr,
         totalInr: created.totalInr,
+        deliveryMethod: effectiveDeliveryMethod,
         paymentMethod: input.paymentMethod,
-        razorpayOrderId: created.razorpayOrderId || null,
-        razorpayKeyId: input.paymentMethod === 'razorpay' ? razorpayKeyId : null,
+        emailReceiptSent,
+        whatsappUrl: buildWhatsAppUrl(whatsappMessage),
       },
       { status: 201 },
     );
   } catch (error) {
-    const status = error instanceof OrderRouteError ? error.statusCode : 400;
     const msg = error instanceof Error ? error.message : 'Unable to process order right now.';
-    return NextResponse.json({ error: msg }, { status });
+    return NextResponse.json({ error: msg }, { status: 400 });
   }
 }

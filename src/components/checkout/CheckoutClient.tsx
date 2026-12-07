@@ -3,35 +3,17 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, CreditCard, MapPin, ShoppingBag, Truck, Wallet } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ArrowLeft, MapPin, MessageCircle, ShoppingBag, Store, Truck } from 'lucide-react';
 import { useCart } from '@/components/products/CartProvider';
 import { content } from '@/content/site';
-import { calculateShippingInr, type DeliveryMethod, type PaymentMethod } from '@/lib/commerce';
+import {
+  calculateShippingInr,
+  isShowroomPickupOrder,
+  type DeliveryMethod,
+  type PaymentMethod,
+} from '@/lib/commerce';
 import { formatInrPrice } from '@/lib/whatsapp';
-
-interface RazorpayWindow extends Window {
-  Razorpay?: new (options: Record<string, unknown>) => {
-    open: () => void;
-    on: (event: string, handler: (response: unknown) => void) => void;
-  };
-}
-
-function loadRazorpayScript(): Promise<boolean> {
-  return new Promise((resolve) => {
-    const win = window as RazorpayWindow;
-    if (win.Razorpay) {
-      resolve(true);
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
 
 export function CheckoutClient() {
   const router = useRouter();
@@ -45,37 +27,16 @@ export function CheckoutClient() {
   const [stateName, setStateName] = useState('Kerala');
   const [pincode, setPincode] = useState('');
   const [notes, setNotes] = useState('');
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('kozhikode_local');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
-  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('showroom_pickup');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('whatsapp');
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/payments/razorpay/config')
-      .then(async (res) => {
-        if (!active || !res.ok) {
-          return;
-        }
-        const json = (await res.json()) as { enabled?: boolean };
-        if (active && json.enabled) {
-          setRazorpayEnabled(true);
-          setPaymentMethod('razorpay');
-        }
-      })
-      .catch(() => {
-        // Fallback to Cash on Delivery if config endpoint unavailable
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
+  const isShowroomPickup = isShowroomPickupOrder(deliveryMethod, paymentMethod);
   const shippingInr = calculateShippingInr(deliveryMethod, city, pincode);
   const totalInr = subtotalInr + shippingInr;
-  const requiresAddress = deliveryMethod !== 'showroom_pickup';
+  const requiresAddress = !isShowroomPickup;
 
   if (items.length === 0) {
     return (
@@ -109,6 +70,10 @@ export function CheckoutClient() {
       setErrorMessage(content.checkoutPage.validationPhoneInvalid);
       return;
     }
+    if (isShowroomPickup && (!customerEmail.trim() || !customerEmail.includes('@'))) {
+      setErrorMessage(content.checkoutPage.validationEmailRequiredForPickup);
+      return;
+    }
     if (requiresAddress && (!addressLine.trim() || !city.trim() || !pincode.trim())) {
       setErrorMessage(content.checkoutPage.validationAddressRequired);
       return;
@@ -138,106 +103,21 @@ export function CheckoutClient() {
         error?: string;
         orderNumber?: string;
         orderToken?: string;
-        totalInr?: number;
-        razorpayOrderId?: string | null;
-        razorpayKeyId?: string | null;
+        emailReceiptSent?: boolean;
       };
 
       if (!orderRes.ok || !orderJson.orderNumber || !orderJson.orderToken) {
         setErrorMessage(orderJson.error ?? content.adminPortal.common.genericError);
-        setSubmitting(false);
         return;
       }
 
-      const receiptUrl = `/orders/${encodeURIComponent(orderJson.orderNumber)}?token=${encodeURIComponent(orderJson.orderToken)}`;
-
-      if (paymentMethod === 'cod') {
-        clearCart();
-        router.push(receiptUrl);
-        return;
-      }
-
-      const checkoutKeyId =
-        orderJson.razorpayKeyId ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
-      if (!orderJson.razorpayOrderId || !checkoutKeyId) {
-        setErrorMessage(content.checkoutPage.paymentRazorpayUnavailable);
-        setSubmitting(false);
-        return;
-      }
-
-      const loaded = await loadRazorpayScript();
-      const win = window as RazorpayWindow;
-      if (!loaded || !win.Razorpay) {
-        setErrorMessage(content.checkoutPage.paymentScriptLoadFailed);
-        setSubmitting(false);
-        return;
-      }
-
-      const rzp = new win.Razorpay({
-        key: checkoutKeyId,
-        amount: (orderJson.totalInr ?? totalInr) * 100,
-        currency: 'INR',
-        name: content.brand.name,
-        description: orderJson.orderNumber,
-        order_id: orderJson.razorpayOrderId,
-        prefill: {
-          name: customerName,
-          email: customerEmail,
-          contact: customerPhone,
-        },
-        theme: { color: '#1d1d1f' },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          try {
-            const verifyRes = await fetch('/api/payments/razorpay/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                orderNumber: orderJson.orderNumber,
-                orderToken: orderJson.orderToken,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              }),
-            });
-            const verifyJson = (await verifyRes.json().catch(() => ({}))) as { error?: string };
-            if (!verifyRes.ok) {
-              setErrorMessage(verifyJson.error ?? content.checkoutPage.paymentFailedFallback);
-              setSubmitting(false);
-              return;
-            }
-            clearCart();
-            router.push(receiptUrl);
-          } catch {
-            setErrorMessage(content.checkoutPage.paymentFailedFallback);
-            setSubmitting(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            setErrorMessage(content.checkoutPage.paymentCancelled);
-            setSubmitting(false);
-          },
-        },
-      });
-
-      rzp.on('payment.failed', (response: unknown) => {
-        const failed = response as { error?: { description?: string } } | null;
-        setErrorMessage(failed?.error?.description || content.checkoutPage.paymentFailedFallback);
-        setSubmitting(false);
-      });
-
-      rzp.open();
+      const receiptUrl = `/orders/${encodeURIComponent(orderJson.orderNumber)}?token=${encodeURIComponent(orderJson.orderToken)}&emailSent=${orderJson.emailReceiptSent ? '1' : '0'}`;
+      clearCart();
+      router.push(receiptUrl);
     } catch {
       setErrorMessage(content.adminPortal.common.genericError);
-      setSubmitting(false);
     } finally {
-      if (paymentMethod === 'cod') {
-        setSubmitting(false);
-      }
+      setSubmitting(false);
     }
   }
 
@@ -291,16 +171,24 @@ export function CheckoutClient() {
                 htmlFor="checkout-email"
                 className="block text-xs font-semibold uppercase tracking-wider text-[#6e6e73]"
               >
-                {content.checkoutPage.emailLabel}
+                {isShowroomPickup
+                  ? content.checkoutPage.emailRequiredLabel
+                  : content.checkoutPage.emailLabel}
               </label>
               <input
                 id="checkout-email"
                 type="email"
+                required={isShowroomPickup}
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 placeholder={content.checkoutPage.emailPlaceholder}
                 className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
               />
+              {isShowroomPickup ? (
+                <p className="mt-1 text-[11px] font-medium text-[#15803d]">
+                  {content.checkoutPage.emailPickupHint}
+                </p>
+              ) : null}
             </div>
 
             {requiresAddress ? (
@@ -406,6 +294,12 @@ export function CheckoutClient() {
           <div className="mt-4 grid grid-cols-1 gap-3">
             {[
               {
+                id: 'showroom_pickup' as const,
+                title: content.checkoutPage.deliveryPickupTitle,
+                desc: content.checkoutPage.deliveryPickupDesc,
+                icon: MapPin,
+              },
+              {
                 id: 'kozhikode_local' as const,
                 title: content.checkoutPage.deliveryKozhikodeTitle,
                 desc: content.checkoutPage.deliveryKozhikodeDesc,
@@ -416,12 +310,6 @@ export function CheckoutClient() {
                 title: content.checkoutPage.deliveryCourierTitle,
                 desc: content.checkoutPage.deliveryCourierDesc,
                 icon: Truck,
-              },
-              {
-                id: 'showroom_pickup' as const,
-                title: content.checkoutPage.deliveryPickupTitle,
-                desc: content.checkoutPage.deliveryPickupDesc,
-                icon: MapPin,
               },
             ].map((option) => {
               const Icon = option.icon;
@@ -439,7 +327,12 @@ export function CheckoutClient() {
                     type="radio"
                     name="deliveryMethod"
                     checked={selected}
-                    onChange={() => setDeliveryMethod(option.id)}
+                    onChange={() => {
+                      setDeliveryMethod(option.id);
+                      if (option.id !== 'showroom_pickup' && paymentMethod === 'showroom_pickup') {
+                        setPaymentMethod('whatsapp');
+                      }
+                    }}
                     className="mt-1 h-4 w-4 accent-[#1d1d1f]"
                   />
                   <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#9a7b16]" aria-hidden="true" />
@@ -460,38 +353,8 @@ export function CheckoutClient() {
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3">
             <label
-              className={`flex items-start gap-3 rounded-xl border p-4 transition-colors ${
-                razorpayEnabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-65'
-              } ${
-                paymentMethod === 'razorpay'
-                  ? 'border-[#1d1d1f] bg-[#faf9f6]'
-                  : 'border-[#e5e7eb] bg-white'
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                disabled={!razorpayEnabled}
-                checked={paymentMethod === 'razorpay'}
-                onChange={() => setPaymentMethod('razorpay')}
-                className="mt-1 h-4 w-4 accent-[#1d1d1f]"
-              />
-              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#9a7b16]" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-semibold text-[#1d1d1f]">
-                  {content.checkoutPage.paymentRazorpayTitle}
-                </p>
-                <p className="mt-0.5 text-xs text-[#6e6e73]">
-                  {razorpayEnabled
-                    ? content.checkoutPage.paymentRazorpayDesc
-                    : content.checkoutPage.paymentRazorpayUnavailable}
-                </p>
-              </div>
-            </label>
-
-            <label
               className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                paymentMethod === 'cod'
+                paymentMethod === 'whatsapp'
                   ? 'border-[#1d1d1f] bg-[#faf9f6]'
                   : 'border-[#e5e7eb] bg-white hover:bg-[#fbfbfd]'
               }`}
@@ -499,17 +362,48 @@ export function CheckoutClient() {
               <input
                 type="radio"
                 name="paymentMethod"
-                checked={paymentMethod === 'cod'}
-                onChange={() => setPaymentMethod('cod')}
+                checked={paymentMethod === 'whatsapp'}
+                onChange={() => setPaymentMethod('whatsapp')}
                 className="mt-1 h-4 w-4 accent-[#1d1d1f]"
               />
-              <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d]" aria-hidden="true" />
+              <MessageCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d]"
+                aria-hidden="true"
+              />
               <div>
                 <p className="text-sm font-semibold text-[#1d1d1f]">
-                  {content.checkoutPage.paymentCodTitle}
+                  {content.checkoutPage.paymentWhatsappTitle}
                 </p>
                 <p className="mt-0.5 text-xs text-[#6e6e73]">
-                  {content.checkoutPage.paymentCodDesc}
+                  {content.checkoutPage.paymentWhatsappDesc}
+                </p>
+              </div>
+            </label>
+
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                paymentMethod === 'showroom_pickup'
+                  ? 'border-[#1d1d1f] bg-[#faf9f6]'
+                  : 'border-[#e5e7eb] bg-white hover:bg-[#fbfbfd]'
+              }`}
+            >
+              <input
+                type="radio"
+                name="paymentMethod"
+                checked={paymentMethod === 'showroom_pickup'}
+                onChange={() => {
+                  setPaymentMethod('showroom_pickup');
+                  setDeliveryMethod('showroom_pickup');
+                }}
+                className="mt-1 h-4 w-4 accent-[#1d1d1f]"
+              />
+              <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#9a7b16]" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-[#1d1d1f]">
+                  {content.checkoutPage.paymentShowroomTitle}
+                </p>
+                <p className="mt-0.5 text-xs text-[#6e6e73]">
+                  {content.checkoutPage.paymentShowroomDesc}
                 </p>
               </div>
             </label>
@@ -591,9 +485,9 @@ export function CheckoutClient() {
           >
             {submitting
               ? content.checkoutPage.placingOrderLabel
-              : paymentMethod === 'razorpay'
-                ? content.checkoutPage.placeOrderRazorpayCta
-                : content.checkoutPage.placeOrderCodCta}
+              : paymentMethod === 'whatsapp'
+                ? content.checkoutPage.placeOrderWhatsappCta
+                : content.checkoutPage.placeOrderShowroomCta}
           </button>
         </div>
       </aside>

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CheckCircle2, MessageCircle } from 'lucide-react';
+import { CheckCircle2, MailCheck, MessageCircle } from 'lucide-react';
 import { content } from '@/content/site';
 import { dbQuery } from '@/lib/db';
 import { timingSafeEqualHex } from '@/lib/orders';
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 interface OrderPageProps {
   params: Promise<{ orderNumber: string }>;
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; emailSent?: string }>;
 }
 
 interface MatchedOrderRow {
@@ -24,6 +24,7 @@ interface MatchedOrderRow {
   order_token: string;
   customer_name: string;
   customer_phone: string;
+  customer_email: string;
   address_line: string;
   city: string;
   state: string;
@@ -48,7 +49,7 @@ interface OrderItemRow {
 
 export default async function OrderConfirmationPage({ params, searchParams }: OrderPageProps) {
   const { orderNumber } = await params;
-  const { token = '' } = await searchParams;
+  const { token = '', emailSent = '' } = await searchParams;
 
   let matchedOrder: MatchedOrderRow | null = null;
   let orderItems: OrderItemRow[] = [];
@@ -56,9 +57,9 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
   if (orderNumber && token) {
     try {
       const orderRes = await dbQuery<MatchedOrderRow>(
-        `SELECT id, order_number, order_token, customer_name, customer_phone, address_line, city,
-                state, pincode, delivery_method, payment_method, payment_status, order_status,
-                subtotal_inr, shipping_inr, total_inr
+        `SELECT id, order_number, order_token, customer_name, customer_phone, customer_email,
+                address_line, city, state, pincode, delivery_method, payment_method, payment_status,
+                order_status, subtotal_inr, shipping_inr, total_inr
          FROM portal_orders
          WHERE order_number = $1
          LIMIT 1`,
@@ -102,15 +103,20 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
     );
   }
 
+  const isShowroomPickup =
+    matchedOrder.delivery_method === 'showroom_pickup' ||
+    matchedOrder.payment_method === 'showroom_pickup';
   const greetingHeading = `${content.orderConfirmationPage.headingPrefix} ${matchedOrder.customer_name}`;
   const statusBadge =
     matchedOrder.order_status === 'cancelled'
       ? content.orderConfirmationPage.cancelledBadge
       : matchedOrder.payment_status === 'paid'
         ? content.orderConfirmationPage.paidBadge
-        : matchedOrder.payment_method === 'cod'
-          ? content.orderConfirmationPage.codBadge
-          : content.orderConfirmationPage.pendingBadge;
+        : matchedOrder.payment_method === 'whatsapp'
+          ? content.orderConfirmationPage.whatsappPendingBadge
+          : isShowroomPickup
+            ? content.orderConfirmationPage.showroomPickupBadge
+            : content.orderConfirmationPage.pendingBadge;
 
   const deliveryLabel =
     matchedOrder.delivery_method === 'showroom_pickup'
@@ -120,20 +126,39 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
         : content.checkoutPage.deliveryCourierTitle;
 
   const paymentLabel =
-    matchedOrder.payment_method === 'razorpay'
-      ? content.checkoutPage.paymentRazorpayTitle
-      : content.checkoutPage.paymentCodTitle;
+    matchedOrder.payment_method === 'whatsapp'
+      ? content.checkoutPage.paymentWhatsappTitle
+      : content.checkoutPage.paymentShowroomTitle;
 
-  const destinationText =
-    matchedOrder.delivery_method === 'showroom_pickup'
-      ? content.contact.addressLine1
-      : [matchedOrder.address_line, matchedOrder.city, matchedOrder.state, matchedOrder.pincode]
-          .filter(Boolean)
-          .join(', ');
+  const destinationText = isShowroomPickup
+    ? content.contact.addressLine1
+    : [matchedOrder.address_line, matchedOrder.city, matchedOrder.state, matchedOrder.pincode]
+        .filter(Boolean)
+        .join(', ');
 
-  const whatsappTrackUrl = buildWhatsAppUrl(
-    `Hello Mall of Decor! Checking update on my order ${matchedOrder.order_number}.`,
-  );
+  const emailNoticeText =
+    emailSent === '1' && matchedOrder.customer_email
+      ? `${content.orderConfirmationPage.emailReceiptSentPrefix} ${matchedOrder.customer_email}`
+      : null;
+
+  const whatsappMessageLines = [
+    `Hello Mall of Decor! Order *${matchedOrder.order_number}* (${paymentLabel})`,
+    `Customer: ${matchedOrder.customer_name} (${matchedOrder.customer_phone})`,
+    `Method: ${deliveryLabel} — ${destinationText}`,
+    '',
+    'Items:',
+    ...orderItems.map(
+      (i, idx) =>
+        `${idx + 1}. ${i.product_name} × ${i.quantity} = ${formatInrPrice(i.line_total_inr)}`,
+    ),
+    `Total Payable: ${formatInrPrice(matchedOrder.total_inr)}`,
+  ];
+
+  const whatsappTrackUrl = buildWhatsAppUrl(whatsappMessageLines.join('\n'));
+  const whatsappCtaLabel =
+    matchedOrder.payment_method === 'whatsapp'
+      ? content.orderConfirmationPage.whatsappPayNowCta
+      : content.orderConfirmationPage.whatsappSupportCta;
 
   return (
     <div className="bg-white py-12 sm:py-16">
@@ -153,6 +178,13 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
             {greetingHeading}
           </h1>
           <p className="mt-1.5 text-sm text-[#6e6e73]">{content.orderConfirmationPage.subtitle}</p>
+
+          {emailNoticeText ? (
+            <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-[#15803d]">
+              <MailCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{emailNoticeText}</span>
+            </div>
+          ) : null}
 
           <dl className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[#e8e8ed] bg-white p-5 text-xs sm:grid-cols-2">
             <div>
@@ -249,7 +281,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#15803d] px-6 text-xs font-semibold text-white hover:bg-[#166534]"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>{content.orderConfirmationPage.whatsappSupportCta}</span>
+              <span>{whatsappCtaLabel}</span>
             </a>
           </div>
         </div>
