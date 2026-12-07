@@ -1,6 +1,26 @@
 import type { ProductItem } from '@/data/sample-catalog';
 
-export const QUOTE_ONLY_CATEGORY_SLUGS = new Set(['grass', 'drain-cell', 'wallpaper']);
+export const QUOTE_ONLY_CATEGORY_SLUGS = new Set([
+  'grass',
+  'drain-cell',
+  'wallpaper',
+  'garden-fence',
+  'artificial-bushes',
+  'bonsai-cactus',
+  'stone-pebbles',
+  'pot-stands',
+  'flooring',
+  'grass-paver',
+  'geo-textile',
+  'gifts',
+  'key-holders',
+  'invisible-grill',
+  'door-mats',
+  'outdoor-furniture',
+  'wall-paneling',
+  'partitions',
+  'room-fragrance',
+]);
 
 export type DeliveryMethod = 'showroom_pickup' | 'kozhikode_local' | 'india_courier';
 export type PaymentMethod = 'whatsapp' | 'showroom_pickup';

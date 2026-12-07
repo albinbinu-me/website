@@ -1,4 +1,5 @@
 import { extraSampleProducts } from '@/data/catalog-extra';
+import { officialCatalogProducts } from '@/data/catalog-official';
 
 export type ProductStatus = 'available' | 'sold_out';
 
@@ -743,7 +744,11 @@ const baseProducts: ProductItem[] = [
   },
 ];
 
-export const sampleProducts: ProductItem[] = [...baseProducts, ...extraSampleProducts];
+export const sampleProducts: ProductItem[] = [
+  ...baseProducts,
+  ...extraSampleProducts,
+  ...officialCatalogProducts,
+];
 
 export const sampleOffers: OfferItem[] = [
   {
