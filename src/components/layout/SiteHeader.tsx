@@ -395,22 +395,29 @@ export function SiteHeader() {
           </form>
         </div>
 
-        {/* Tier 3: Architectural Department & Store Navigation Row */}
-        <div className="relative hidden border-t border-[#f0eee8] bg-white lg:block">
-          <div className="mx-auto flex h-11 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-5">
+        {/* Tier 3: Architectural Department Strip & Distinct Store Page Nav */}
+        <div className="relative hidden border-t border-[#ece9e1] bg-[#f7f5f0] lg:block">
+          <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 type="button"
                 aria-expanded={megaMenuOpen}
                 onMouseEnter={() => setMegaMenuOpen(true)}
                 onClick={() => setMegaMenuOpen((prev) => !prev)}
-                className={`inline-flex h-11 shrink-0 items-center gap-2 text-[13px] font-semibold transition-colors ${
+                className={`inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-semibold shadow-xs transition-all ${
                   megaMenuOpen || pathname.startsWith('/products')
-                    ? 'text-[#1d1d1f]'
-                    : 'text-[#3f3f46] hover:text-[#1d1d1f]'
+                    ? 'bg-[#f5c518] text-[#111113] ring-1 ring-[#d4a812]'
+                    : 'bg-[#18181b] text-white hover:bg-[#27272a]'
                 }`}
               >
-                <LayoutGrid className="h-3.5 w-3.5 text-[#9a7b16]" aria-hidden="true" />
+                <LayoutGrid
+                  className={`h-3.5 w-3.5 ${
+                    megaMenuOpen || pathname.startsWith('/products')
+                      ? 'text-[#111113]'
+                      : 'text-[#f5c518]'
+                  }`}
+                  aria-hidden="true"
+                />
                 <span>{content.nav.allDepartmentsLabel}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${megaMenuOpen ? 'rotate-180' : ''}`}
@@ -418,17 +425,17 @@ export function SiteHeader() {
                 />
               </button>
 
-              <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#e5e2dc]" />
+              <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[#dcd7cc]" />
 
               <nav
                 aria-label={content.nav.mobileDepartmentsLabel}
-                className="flex min-w-0 items-center gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent_100%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {content.nav.quickDepartments.map((dept) => (
                   <Link
                     key={dept.slug}
                     href={`/products?category=${dept.slug}`}
-                    className="shrink-0 whitespace-nowrap text-[13px] font-medium text-[#52525b] transition-colors hover:text-[#9a7b16]"
+                    className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full border border-[#e3dfd5] bg-white px-3 text-[12px] font-medium text-[#3f3f46] shadow-2xs transition-all hover:border-[#c9a227] hover:bg-[#faf6ee] hover:text-[#111113]"
                   >
                     {dept.label}
                   </Link>
@@ -438,27 +445,27 @@ export function SiteHeader() {
 
             <nav
               aria-label={content.footer.quickLinksHeading}
-              className="flex shrink-0 items-center gap-5"
+              className="flex shrink-0 items-center gap-1 rounded-full border border-[#e3dfd5] bg-white p-1 shadow-2xs"
             >
               {content.nav.links.slice(2).map((item) => {
                 const isActive = pathname.startsWith(item.href);
+                const isOffers = item.href === '/offers';
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`relative flex h-11 items-center text-[13px] font-medium transition-colors ${
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-all ${
                       isActive
-                        ? 'font-semibold text-[#1d1d1f]'
-                        : 'text-[#52525b] hover:text-[#1d1d1f]'
+                        ? 'bg-[#18181b] text-white shadow-2xs'
+                        : isOffers
+                          ? 'text-[#9a7b16] hover:bg-[#faf6ee] hover:text-[#111113]'
+                          : 'text-[#3f3f46] hover:bg-[#f5f3ee] hover:text-[#111113]'
                     }`}
                   >
-                    <span>{item.label}</span>
-                    {isActive ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#c9a227]"
-                      />
+                    {isOffers && !isActive ? (
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#c9a227]" />
                     ) : null}
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
