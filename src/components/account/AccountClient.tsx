@@ -6,6 +6,7 @@ import { Package, ReceiptText, ShoppingBag, XCircle } from 'lucide-react';
 import { GoogleCustomerAuthCard } from '@/components/auth/GoogleCustomerAuthCard';
 import { content } from '@/content/site';
 import type { PortalCustomer } from '@/lib/auth';
+import type { FirebaseClientConfig } from '@/lib/firebase-client';
 import { formatInrPrice } from '@/lib/whatsapp';
 
 interface AccountOrderItemDto {
@@ -34,6 +35,7 @@ interface AccountOrderDto {
 export function AccountClient() {
   const [customer, setCustomer] = useState<PortalCustomer | null>(null);
   const [authEnabled, setAuthEnabled] = useState(false);
+  const [firebaseConfig, setFirebaseConfig] = useState<FirebaseClientConfig | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [orders, setOrders] = useState<AccountOrderDto[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -66,12 +68,14 @@ export function AccountClient() {
         }
         const json = (await res.json()) as {
           enabled?: boolean;
+          firebaseConfig?: FirebaseClientConfig | null;
           customer?: PortalCustomer | null;
         };
         if (!active) {
           return;
         }
         setAuthEnabled(Boolean(json.enabled));
+        setFirebaseConfig(json.firebaseConfig ?? null);
         const nextCustomer = json.customer ?? null;
         setCustomer(nextCustomer);
 
@@ -130,6 +134,7 @@ export function AccountClient() {
       <GoogleCustomerAuthCard
         customer={customer}
         authEnabled={authEnabled}
+        firebaseConfig={firebaseConfig}
         loading={authLoading}
         onCustomerChange={handleCustomerChange}
       />

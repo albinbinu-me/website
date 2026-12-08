@@ -9,6 +9,7 @@ import { GoogleCustomerAuthCard } from '@/components/auth/GoogleCustomerAuthCard
 import { useCart } from '@/components/products/CartProvider';
 import { content } from '@/content/site';
 import type { PortalCustomer } from '@/lib/auth';
+import type { FirebaseClientConfig } from '@/lib/firebase-client';
 import {
   calculateShippingInr,
   isShowroomPickupOrder,
@@ -105,6 +106,7 @@ export function CheckoutClient() {
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
   const [customer, setCustomer] = useState<PortalCustomer | null>(null);
   const [authEnabled, setAuthEnabled] = useState(false);
+  const [firebaseConfig, setFirebaseConfig] = useState<FirebaseClientConfig | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
@@ -136,10 +138,12 @@ export function CheckoutClient() {
         }
         const json = (await res.json()) as {
           enabled?: boolean;
+          firebaseConfig?: FirebaseClientConfig | null;
           customer?: PortalCustomer | null;
         };
         if (active) {
           setAuthEnabled(Boolean(json.enabled));
+          setFirebaseConfig(json.firebaseConfig ?? null);
           applyVerifiedCustomer(json.customer ?? null);
         }
       })
@@ -364,6 +368,7 @@ export function CheckoutClient() {
         <GoogleCustomerAuthCard
           customer={customer}
           authEnabled={authEnabled}
+          firebaseConfig={firebaseConfig}
           loading={authLoading}
           onCustomerChange={applyVerifiedCustomer}
         />

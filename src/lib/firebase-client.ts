@@ -10,27 +10,19 @@ import {
   signOut,
 } from 'firebase/auth';
 
-function getFirebaseWebConfig() {
-  return {
-    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() || '',
-    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim() || '',
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || '',
-    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim() || '',
-    messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim() || '',
-    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim() || '',
-  };
+export interface FirebaseClientConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
 }
 
-export function isFirebaseClientConfigured(): boolean {
-  const cfg = getFirebaseWebConfig();
-  return Boolean(cfg.apiKey && cfg.authDomain && cfg.projectId && cfg.appId);
-}
-
-function getFirebaseApp(): FirebaseApp {
+function getFirebaseApp(cfg: FirebaseClientConfig): FirebaseApp {
   if (getApps().length > 0) {
     return getApp();
   }
-  const cfg = getFirebaseWebConfig();
   if (!cfg.apiKey || !cfg.authDomain || !cfg.projectId || !cfg.appId) {
     throw new Error('Firebase Google verification is not configured.');
   }
@@ -40,8 +32,8 @@ function getFirebaseApp(): FirebaseApp {
 /**
  * Triggers Google Sign-In via Firebase popup (with redirect fallback if popup is blocked).
  */
-export async function signInWithGoogleFirebase(): Promise<string> {
-  const auth = getAuth(getFirebaseApp());
+export async function signInWithGoogleFirebase(cfg: FirebaseClientConfig): Promise<string> {
+  const auth = getAuth(getFirebaseApp(cfg));
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -64,11 +56,13 @@ export async function signInWithGoogleFirebase(): Promise<string> {
 /**
  * Reads any pending Firebase redirect sign-in credential when returning from mobile redirect login.
  */
-export async function consumeGoogleRedirectIdToken(): Promise<string | null> {
-  if (!isFirebaseClientConfigured()) {
+export async function consumeGoogleRedirectIdToken(
+  cfg: FirebaseClientConfig | null,
+): Promise<string | null> {
+  if (!cfg || !cfg.apiKey || !cfg.authDomain || !cfg.projectId || !cfg.appId) {
     return null;
   }
-  const auth = getAuth(getFirebaseApp());
+  const auth = getAuth(getFirebaseApp(cfg));
   const result = await getRedirectResult(auth);
   if (!result?.user) {
     return null;
@@ -79,10 +73,10 @@ export async function consumeGoogleRedirectIdToken(): Promise<string | null> {
 /**
  * Signs out the browser's Firebase client auth state cleanly.
  */
-export async function signOutFirebaseClient(): Promise<void> {
-  if (!isFirebaseClientConfigured()) {
+export async function signOutFirebaseClient(cfg: FirebaseClientConfig | null): Promise<void> {
+  if (!cfg || getApps().length === 0) {
     return;
   }
-  const auth = getAuth(getFirebaseApp());
+  const auth = getAuth(getFirebaseApp(cfg));
   await signOut(auth);
 }

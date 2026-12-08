@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getCustomerSession } from '@/lib/auth';
-import { getFirebaseServerConfig } from '@/lib/firebase-server';
+import { getFirebasePublicClientConfig } from '@/lib/firebase-server';
 
 export async function GET() {
-  const { enabled } = getFirebaseServerConfig();
+  const firebaseConfig = getFirebasePublicClientConfig();
   const customer = await getCustomerSession();
-  return NextResponse.json({ enabled, customer });
+  return NextResponse.json({
+    enabled: Boolean(firebaseConfig),
+    firebaseConfig,
+    customer,
+  });
 }

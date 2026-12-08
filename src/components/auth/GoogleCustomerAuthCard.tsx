@@ -6,14 +6,15 @@ import { content } from '@/content/site';
 import type { PortalCustomer } from '@/lib/auth';
 import {
   consumeGoogleRedirectIdToken,
-  isFirebaseClientConfigured,
   signInWithGoogleFirebase,
   signOutFirebaseClient,
+  type FirebaseClientConfig,
 } from '@/lib/firebase-client';
 
 interface GoogleCustomerAuthCardProps {
   customer: PortalCustomer | null;
   authEnabled: boolean;
+  firebaseConfig: FirebaseClientConfig | null;
   loading: boolean;
   onCustomerChange: (customer: PortalCustomer | null) => void;
 }
@@ -21,13 +22,13 @@ interface GoogleCustomerAuthCardProps {
 export function GoogleCustomerAuthCard({
   customer,
   authEnabled,
+  firebaseConfig,
   loading,
   onCustomerChange,
 }: GoogleCustomerAuthCardProps) {
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const clientConfigured = isFirebaseClientConfigured();
-  const canSignIn = authEnabled && clientConfigured;
+  const canSignIn = Boolean(authEnabled && firebaseConfig);
 
   async function exchangeTokenWithServer(idToken: string) {
     const res = await fetch('/api/auth/customer/firebase', {
@@ -46,8 +47,11 @@ export function GoogleCustomerAuthCard({
   }
 
   useEffect(() => {
+    if (!firebaseConfig) {
+      return;
+    }
     let active = true;
-    consumeGoogleRedirectIdToken()
+    consumeGoogleRedirectIdToken(firebaseConfig)
       .then(async (idToken) => {
         if (!active || !idToken) {
           return;
@@ -74,13 +78,17 @@ export function GoogleCustomerAuthCard({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [firebaseConfig]);
 
   async function handleGoogleSignIn() {
+    if (!firebaseConfig) {
+      setAuthError(content.checkoutPage.authUnavailableLabel);
+      return;
+    }
     setAuthError(null);
     setBusy(true);
     try {
-      const idToken = await signInWithGoogleFirebase();
+      const idToken = await signInWithGoogleFirebase(firebaseConfig);
       await exchangeTokenWithServer(idToken);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : content.adminPortal.common.genericError);
@@ -94,7 +102,7 @@ export function GoogleCustomerAuthCard({
     setBusy(true);
     try {
       await fetch('/api/auth/customer/logout', { method: 'POST' });
-      await signOutFirebaseClient().catch(() => {
+      await signOutFirebaseClient(firebaseConfig).catch(() => {
         // Non-blocking client sign-out cleanup
       });
       onCustomerChange(null);
