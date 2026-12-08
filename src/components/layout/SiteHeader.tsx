@@ -17,6 +17,7 @@ import {
   Search,
   ShoppingBag,
   Tag,
+  User,
   X,
 } from 'lucide-react';
 import { useCart } from '@/components/products/CartProvider';
@@ -307,6 +308,15 @@ export function SiteHeader() {
               <span>{content.nav.storeLocatorLabel}</span>
             </Link>
 
+            <Link
+              href="/account"
+              aria-label={content.nav.accountLabel}
+              className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-[#e6e3dc] bg-white px-3 text-xs font-semibold text-[#1d1d1f] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1d1d1f]/30 hover:bg-[#faf9f6] hover:shadow-sm"
+            >
+              <User className="h-4 w-4 text-[#9a7b16]" aria-hidden="true" />
+              <span className="hidden sm:inline">{content.nav.accountLabel}</span>
+            </Link>
+
             <button
               type="button"
               onClick={openDrawer}
@@ -547,6 +557,13 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
+              <Link
+                href="/account"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-[#9a7b16] transition-colors hover:bg-[#faf9f6]"
+              >
+                {content.nav.accountLabel}
+              </Link>
             </nav>
 
             <div className="mt-4 border-t border-[#eceae4] pt-4">

@@ -3,8 +3,9 @@ import Razorpay from 'razorpay';
 import { z } from 'zod';
 import { content } from '@/content/site';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
+import { getCustomerSession } from '@/lib/auth';
 import { calculateShippingInr, isQuoteOnlyCategory, isShowroomPickupOrder } from '@/lib/commerce';
-import { dbTransaction } from '@/lib/db';
+import { dbQuery, dbTransaction } from '@/lib/db';
 import { generateOrderNumber, generateOrderToken, sendOrderEmailNotification } from '@/lib/orders';
 
 class OrderRouteError extends Error {
@@ -62,6 +63,11 @@ interface LockedProductRow {
 
 export async function POST(request: Request) {
   try {
+    const customer = await getCustomerSession();
+    if (!customer) {
+      return NextResponse.json({ error: content.checkoutPage.authRequiredError }, { status: 401 });
+    }
+
     const body: unknown = await request.json();
     const parsed = createOrderSchema.safeParse(body);
     if (!parsed.success) {
@@ -72,6 +78,7 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
+    const verifiedEmail = customer.email;
     const effectiveDeliveryMethod =
       input.paymentMethod === 'showroom_pickup' ? 'showroom_pickup' : input.deliveryMethod;
     const isShowroomPickup = isShowroomPickupOrder(effectiveDeliveryMethod, input.paymentMethod);
@@ -84,13 +91,6 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isShowroomPickup && (!input.customerEmail || !input.customerEmail.includes('@'))) {
-      return NextResponse.json(
-        { error: content.checkoutPage.validationEmailRequiredForPickup },
-        { status: 400 },
-      );
-    }
-
     if (
       !isShowroomPickup &&
       (!input.addressLine.trim() || !input.city.trim() || !input.pincode.trim())
@@ -99,6 +99,31 @@ export async function POST(request: Request) {
         { error: content.checkoutPage.validationAddressRequired },
         { status: 400 },
       );
+    }
+
+    const recentCountRes = await dbQuery<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt
+       FROM portal_orders
+       WHERE customer_id = $1 AND created_at > NOW() - INTERVAL '10 minutes'`,
+      [customer.id],
+    );
+    if ((recentCountRes.rows[0]?.cnt ?? 0) >= 4) {
+      return NextResponse.json({ error: content.checkoutPage.rateLimitError }, { status: 429 });
+    }
+
+    if (input.paymentMethod === 'showroom_pickup') {
+      const activePickupRes = await dbQuery<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt
+         FROM portal_orders
+         WHERE customer_id = $1
+           AND payment_method = 'showroom_pickup'
+           AND payment_status = 'pending'
+           AND order_status IN ('pending', 'confirmed')`,
+        [customer.id],
+      );
+      if ((activePickupRes.rows[0]?.cnt ?? 0) >= 2) {
+        return NextResponse.json({ error: content.checkoutPage.pickupLimitError }, { status: 400 });
+      }
     }
 
     const razorpayCfg = getRazorpayCredentials();
@@ -161,16 +186,20 @@ export async function POST(request: Request) {
           throw new Error(`Only ${currentStock} left in stock for "${product.name}".`);
         }
 
-        const nextStock = currentStock - quantity;
-        const nextStatus = nextStock <= 0 ? 'sold_out' : 'available';
-        if (nextStatus === 'sold_out') {
-          soldOutTriggered = true;
-        }
+        // Only reserve stock immediately for verified Showroom Pickup bookings.
+        // Razorpay orders deduct stock atomically when payment is verified/captured.
+        if (input.paymentMethod === 'showroom_pickup') {
+          const nextStock = currentStock - quantity;
+          const nextStatus = nextStock <= 0 ? 'sold_out' : 'available';
+          if (nextStatus === 'sold_out') {
+            soldOutTriggered = true;
+          }
 
-        await client.query(
-          'UPDATE portal_products SET stock_qty = $1, status = $2, updated_at = NOW() WHERE id = $3',
-          [nextStock, nextStatus, product.id],
-        );
+          await client.query(
+            'UPDATE portal_products SET stock_qty = $1, status = $2, updated_at = NOW() WHERE id = $3',
+            [nextStock, nextStatus, product.id],
+          );
+        }
 
         const lineTotalInr = product.price * quantity;
         subtotalInr += lineTotalInr;
@@ -227,25 +256,27 @@ export async function POST(request: Request) {
       const initialPaymentStatus = 'pending';
       const initialOrderStatus =
         input.paymentMethod === 'showroom_pickup' ? 'confirmed' : 'pending';
+      const stockDeductedOnCreate = input.paymentMethod === 'showroom_pickup';
 
       const orderRes = await client.query<{ id: number }>(
         `INSERT INTO portal_orders (
-           order_number, order_token, customer_name, customer_phone, customer_email,
+           order_number, order_token, customer_id, customer_name, customer_phone, customer_email,
            address_line, city, state, pincode, notes,
            delivery_method, payment_method, payment_status, order_status,
-           subtotal_inr, shipping_inr, total_inr, razorpay_order_id
+           subtotal_inr, shipping_inr, total_inr, stock_deducted, razorpay_order_id
          ) VALUES (
-           $1, $2, $3, $4, $5,
-           $6, $7, $8, $9, $10,
-           $11, $12, $13, $14,
-           $15, $16, $17, $18
+           $1, $2, $3, $4, $5, $6,
+           $7, $8, $9, $10, $11,
+           $12, $13, $14, $15,
+           $16, $17, $18, $19, $20
          ) RETURNING id`,
         [
           orderNumber,
           orderToken,
+          customer.id,
           input.customerName,
           input.customerPhone,
-          input.customerEmail ?? '',
+          verifiedEmail,
           isShowroomPickup ? '' : input.addressLine,
           isShowroomPickup ? 'Kozhikode' : input.city,
           input.state || 'Kerala',
@@ -258,7 +289,29 @@ export async function POST(request: Request) {
           subtotalInr,
           shippingInr,
           totalInr,
+          stockDeductedOnCreate,
           razorpayOrderId,
+        ],
+      );
+
+      await client.query(
+        `UPDATE portal_customers
+         SET name = $1,
+             phone = $2,
+             default_address_line = CASE WHEN $3 <> '' THEN $3 ELSE default_address_line END,
+             default_city = CASE WHEN $4 <> '' THEN $4 ELSE default_city END,
+             default_state = CASE WHEN $5 <> '' THEN $5 ELSE default_state END,
+             default_pincode = CASE WHEN $6 <> '' THEN $6 ELSE default_pincode END,
+             updated_at = NOW()
+         WHERE id = $7`,
+        [
+          input.customerName,
+          input.customerPhone,
+          isShowroomPickup ? '' : input.addressLine,
+          isShowroomPickup ? '' : input.city,
+          isShowroomPickup ? '' : input.state || 'Kerala',
+          isShowroomPickup ? '' : input.pincode,
+          customer.id,
         ],
       );
 
@@ -330,7 +383,7 @@ export async function POST(request: Request) {
         receiptUrl,
         customerName: input.customerName,
         customerPhone: input.customerPhone,
-        customerEmail: input.customerEmail ?? '',
+        customerEmail: verifiedEmail,
         paymentLabel,
         deliveryLabel,
         destinationText,

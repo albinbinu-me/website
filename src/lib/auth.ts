@@ -12,6 +12,19 @@ export interface PortalUser {
   role: PortalRole;
 }
 
+export interface PortalCustomer {
+  id: number;
+  firebaseUid: string;
+  name: string;
+  email: string;
+  phone: string;
+  photoUrl: string;
+  defaultAddressLine: string;
+  defaultCity: string;
+  defaultState: string;
+  defaultPincode: string;
+}
+
 interface SessionPayload {
   userId: number;
   email: string;
@@ -19,8 +32,17 @@ interface SessionPayload {
   exp: number;
 }
 
+interface CustomerSessionPayload {
+  customerId: number;
+  firebaseUid: string;
+  email: string;
+  exp: number;
+}
+
 export const SESSION_COOKIE_NAME = 'mod_admin_session';
+export const CUSTOMER_SESSION_COOKIE_NAME = 'mod_customer_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const CUSTOMER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET || process.env.PAYLOAD_SECRET;
@@ -117,4 +139,101 @@ export async function requirePortalRole(
     return null;
   }
   return user;
+}
+
+export function createCustomerSessionToken(customer: {
+  id: number;
+  firebaseUid: string;
+  email: string;
+}): string {
+  const payload: CustomerSessionPayload = {
+    customerId: customer.id,
+    firebaseUid: customer.firebaseUid,
+    email: customer.email,
+    exp: Math.floor(Date.now() / 1000) + CUSTOMER_SESSION_TTL_SECONDS,
+  };
+  return encryptSessionPayload(payload, getAuthSecret());
+}
+
+export function setCustomerSessionCookie(
+  response: NextResponse,
+  customer: { id: number; firebaseUid: string; email: string },
+  secure = process.env.NODE_ENV === 'production',
+): void {
+  const token = createCustomerSessionToken(customer);
+  response.cookies.set(CUSTOMER_SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure,
+    path: '/',
+    maxAge: CUSTOMER_SESSION_TTL_SECONDS,
+  });
+}
+
+export function clearCustomerSessionCookie(
+  response: NextResponse,
+  secure = process.env.NODE_ENV === 'production',
+): void {
+  response.cookies.set(CUSTOMER_SESSION_COOKIE_NAME, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure,
+    path: '/',
+    maxAge: 0,
+  });
+}
+
+export async function getCustomerSession(): Promise<PortalCustomer | null> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(CUSTOMER_SESSION_COOKIE_NAME)?.value;
+    if (!token) {
+      return null;
+    }
+
+    const decoded = decryptSessionPayload<CustomerSessionPayload>(token, getAuthSecret());
+    if (!decoded || decoded.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+
+    const res = await dbQuery<{
+      id: number;
+      firebase_uid: string;
+      name: string;
+      email: string;
+      phone: string;
+      photo_url: string;
+      default_address_line: string;
+      default_city: string;
+      default_state: string;
+      default_pincode: string;
+    }>(
+      `SELECT id, firebase_uid, name, email, phone, photo_url,
+              default_address_line, default_city, default_state, default_pincode
+       FROM portal_customers
+       WHERE id = $1
+       LIMIT 1`,
+      [decoded.customerId],
+    );
+
+    const row = res.rows[0];
+    if (!row || row.firebase_uid !== decoded.firebaseUid) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      firebaseUid: row.firebase_uid,
+      name: row.name,
+      email: row.email,
+      phone: row.phone,
+      photoUrl: row.photo_url,
+      defaultAddressLine: row.default_address_line,
+      defaultCity: row.default_city,
+      defaultState: row.default_state,
+      defaultPincode: row.default_pincode,
+    };
+  } catch {
+    return null;
+  }
 }

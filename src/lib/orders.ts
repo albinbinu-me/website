@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Resend } from 'resend';
 import { content } from '@/content/site';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
-import { dbQuery, dbTransaction } from '@/lib/db';
+import { dbTransaction } from '@/lib/db';
 import { formatInrPrice } from '@/lib/whatsapp';
 
 export function generateOrderNumber(): string {
@@ -240,59 +240,139 @@ export async function markOrderPaidByOrderNumber(
   orderNumber: string,
   razorpayPaymentId = '',
 ): Promise<{ paid: boolean; customerEmailSent: boolean }> {
-  const orderRes = await dbQuery<{
-    id: number;
-    order_token: string;
-    customer_name: string;
-    customer_phone: string;
-    customer_email: string;
-    address_line: string;
-    city: string;
-    state: string;
-    pincode: string;
-    delivery_method: string;
-    payment_method: string;
-    payment_status: string;
-    subtotal_inr: number;
-    shipping_inr: number;
-    total_inr: number;
-  }>(
-    `SELECT id, order_token, customer_name, customer_phone, customer_email,
-            address_line, city, state, pincode, delivery_method, payment_method,
-            payment_status, subtotal_inr, shipping_inr, total_inr
-     FROM portal_orders
-     WHERE order_number = $1
-     LIMIT 1`,
-    [orderNumber],
-  );
+  let soldOutTriggered = false;
 
-  const order = orderRes.rows[0];
-  if (!order) {
+  const settled = await dbTransaction(async (client) => {
+    const orderRes = await client.query<{
+      id: number;
+      order_token: string;
+      customer_name: string;
+      customer_phone: string;
+      customer_email: string;
+      address_line: string;
+      city: string;
+      state: string;
+      pincode: string;
+      delivery_method: string;
+      payment_method: string;
+      payment_status: string;
+      stock_deducted: boolean;
+      subtotal_inr: number;
+      shipping_inr: number;
+      total_inr: number;
+    }>(
+      `SELECT id, order_token, customer_name, customer_phone, customer_email,
+              address_line, city, state, pincode, delivery_method, payment_method,
+              payment_status, stock_deducted, subtotal_inr, shipping_inr, total_inr
+       FROM portal_orders
+       WHERE order_number = $1
+       FOR UPDATE`,
+      [orderNumber],
+    );
+
+    const order = orderRes.rows[0];
+    if (!order) {
+      return null;
+    }
+
+    if (order.payment_status === 'paid') {
+      return { order, alreadyPaid: true, items: [] as OrderReceiptLineItem[] };
+    }
+
+    const itemsRes = await client.query<{
+      product_id: number | null;
+      productName: string;
+      quantity: number;
+      unitPriceInr: number;
+      lineTotalInr: number;
+    }>(
+      `SELECT product_id, product_name AS "productName", quantity,
+              unit_price_inr AS "unitPriceInr", line_total_inr AS "lineTotalInr"
+       FROM portal_order_items
+       WHERE order_id = $1
+       ORDER BY id ASC`,
+      [order.id],
+    );
+
+    if (!order.stock_deducted) {
+      const productIds = Array.from(
+        new Set(
+          itemsRes.rows
+            .map((row) => row.product_id)
+            .filter((id): id is number => typeof id === 'number' && id > 0),
+        ),
+      ).sort((a, b) => a - b);
+
+      if (productIds.length > 0) {
+        const productsRes = await client.query<{ id: number; stock_qty: number | null }>(
+          `SELECT id, stock_qty
+           FROM portal_products
+           WHERE id = ANY($1::int[])
+           ORDER BY id ASC
+           FOR UPDATE`,
+          [productIds],
+        );
+        const stockMap = new Map(
+          productsRes.rows.map((p) => [p.id, typeof p.stock_qty === 'number' ? p.stock_qty : 15]),
+        );
+
+        for (const item of itemsRes.rows) {
+          if (!item.product_id) {
+            continue;
+          }
+          const currentStock = stockMap.get(item.product_id) ?? 15;
+          const nextStock = Math.max(0, currentStock - item.quantity);
+          stockMap.set(item.product_id, nextStock);
+          const nextStatus = nextStock <= 0 ? 'sold_out' : 'available';
+          if (nextStatus === 'sold_out') {
+            soldOutTriggered = true;
+          }
+
+          await client.query(
+            `UPDATE portal_products
+             SET stock_qty = $1, status = $2, updated_at = NOW()
+             WHERE id = $3`,
+            [nextStock, nextStatus, item.product_id],
+          );
+        }
+      }
+    }
+
+    await client.query(
+      `UPDATE portal_orders
+       SET payment_status = 'paid',
+           order_status = CASE WHEN order_status = 'pending' THEN 'confirmed' ELSE order_status END,
+           stock_deducted = TRUE,
+           razorpay_payment_id = CASE WHEN $1 <> '' THEN $1 ELSE razorpay_payment_id END,
+           updated_at = NOW()
+       WHERE id = $2`,
+      [razorpayPaymentId, order.id],
+    );
+
+    return {
+      order,
+      alreadyPaid: false,
+      items: itemsRes.rows.map((row) => ({
+        productName: row.productName,
+        quantity: row.quantity,
+        unitPriceInr: row.unitPriceInr,
+        lineTotalInr: row.lineTotalInr,
+      })),
+    };
+  });
+
+  if (!settled) {
     return { paid: false, customerEmailSent: false };
   }
-
-  if (order.payment_status === 'paid') {
+  if (settled.alreadyPaid) {
     return { paid: true, customerEmailSent: false };
   }
 
-  await dbQuery(
-    `UPDATE portal_orders
-     SET payment_status = 'paid',
-         order_status = CASE WHEN order_status = 'pending' THEN 'confirmed' ELSE order_status END,
-         razorpay_payment_id = CASE WHEN $1 <> '' THEN $1 ELSE razorpay_payment_id END,
-         updated_at = NOW()
-     WHERE id = $2`,
-    [razorpayPaymentId, order.id],
-  );
+  if (soldOutTriggered) {
+    revalidateStorefrontPaths(['/', '/products']);
+  }
 
-  const itemsRes = await dbQuery<OrderReceiptLineItem>(
-    `SELECT product_name AS "productName", quantity, unit_price_inr AS "unitPriceInr", line_total_inr AS "lineTotalInr"
-     FROM portal_order_items
-     WHERE order_id = $1
-     ORDER BY id ASC`,
-    [order.id],
-  );
-
+  const { order, items } = settled;
   const isShowroomPickup =
     order.delivery_method === 'showroom_pickup' || order.payment_method === 'showroom_pickup';
   const deliveryLabel =
@@ -325,7 +405,7 @@ export async function markOrderPaidByOrderNumber(
     subtotalInr: order.subtotal_inr,
     shippingInr: order.shipping_inr,
     totalInr: order.total_inr,
-    items: itemsRes.rows,
+    items,
   });
 
   return { paid: true, customerEmailSent: emailRes.customerSent };
@@ -335,8 +415,12 @@ export async function markOrderFailedAndRestoreStock(orderNumber: string): Promi
   let stockRestored = false;
 
   await dbTransaction(async (client) => {
-    const orderRes = await client.query<{ id: number; payment_status: string }>(
-      'SELECT id, payment_status FROM portal_orders WHERE order_number = $1 FOR UPDATE',
+    const orderRes = await client.query<{
+      id: number;
+      payment_status: string;
+      stock_deducted: boolean;
+    }>(
+      'SELECT id, payment_status, stock_deducted FROM portal_orders WHERE order_number = $1 FOR UPDATE',
       [orderNumber],
     );
     const order = orderRes.rows[0];
@@ -344,21 +428,23 @@ export async function markOrderFailedAndRestoreStock(orderNumber: string): Promi
       return;
     }
 
-    const itemsRes = await client.query<{ product_id: number | null; quantity: number }>(
-      'SELECT product_id, quantity FROM portal_order_items WHERE order_id = $1',
-      [order.id],
-    );
-    for (const item of itemsRes.rows) {
-      if (item.product_id) {
-        await client.query(
-          `UPDATE portal_products
-           SET stock_qty = stock_qty + $1,
-               status = 'available',
-               updated_at = NOW()
-           WHERE id = $2`,
-          [item.quantity, item.product_id],
-        );
-        stockRestored = true;
+    if (order.stock_deducted) {
+      const itemsRes = await client.query<{ product_id: number | null; quantity: number }>(
+        'SELECT product_id, quantity FROM portal_order_items WHERE order_id = $1',
+        [order.id],
+      );
+      for (const item of itemsRes.rows) {
+        if (item.product_id) {
+          await client.query(
+            `UPDATE portal_products
+             SET stock_qty = stock_qty + $1,
+                 status = 'available',
+                 updated_at = NOW()
+             WHERE id = $2`,
+            [item.quantity, item.product_id],
+          );
+          stockRestored = true;
+        }
       }
     }
 
@@ -366,6 +452,7 @@ export async function markOrderFailedAndRestoreStock(orderNumber: string): Promi
       `UPDATE portal_orders
        SET payment_status = 'failed',
            order_status = 'cancelled',
+           stock_deducted = FALSE,
            updated_at = NOW()
        WHERE id = $1`,
       [order.id],

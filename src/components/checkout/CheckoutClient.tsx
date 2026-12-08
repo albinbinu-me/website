@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CreditCard, MapPin, ShoppingBag, Store, Truck } from 'lucide-react';
+import { GoogleCustomerAuthCard } from '@/components/auth/GoogleCustomerAuthCard';
 import { useCart } from '@/components/products/CartProvider';
 import { content } from '@/content/site';
+import type { PortalCustomer } from '@/lib/auth';
 import {
   calculateShippingInr,
   isShowroomPickupOrder,
@@ -101,12 +103,55 @@ export function CheckoutClient() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('showroom_pickup');
   const [razorpayEnabled, setRazorpayEnabled] = useState(false);
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
+  const [customer, setCustomer] = useState<PortalCustomer | null>(null);
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  function applyVerifiedCustomer(verified: PortalCustomer | null) {
+    setCustomer(verified);
+    if (!verified) {
+      return;
+    }
+    setCustomerName((prev) => (prev.trim() ? prev : verified.name));
+    setCustomerEmail(verified.email);
+    setCustomerPhone((prev) => (prev.trim() ? prev : verified.phone));
+    setAddressLine((prev) => (prev.trim() ? prev : verified.defaultAddressLine));
+    setCity((prev) => (prev === 'Kozhikode' && verified.defaultCity ? verified.defaultCity : prev));
+    setStateName((prev) =>
+      prev === 'Kerala' && verified.defaultState ? verified.defaultState : prev,
+    );
+    setPincode((prev) => (prev.trim() ? prev : verified.defaultPincode));
+    setErrorMessage((prev) => (prev === content.checkoutPage.authRequiredError ? null : prev));
+  }
+
   useEffect(() => {
     let active = true;
+    fetch('/api/auth/customer/me', { cache: 'no-store' })
+      .then(async (res) => {
+        if (!active || !res.ok) {
+          return;
+        }
+        const json = (await res.json()) as {
+          enabled?: boolean;
+          customer?: PortalCustomer | null;
+        };
+        if (active) {
+          setAuthEnabled(Boolean(json.enabled));
+          applyVerifiedCustomer(json.customer ?? null);
+        }
+      })
+      .catch(() => {
+        // Leave auth state unverified cleanly if request fails
+      })
+      .finally(() => {
+        if (active) {
+          setAuthLoading(false);
+        }
+      });
+
     fetch('/api/payments/razorpay/config')
       .then(async (res) => {
         if (!active || !res.ok) {
@@ -158,6 +203,11 @@ export function CheckoutClient() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+
+    if (!customer) {
+      setErrorMessage(content.checkoutPage.authRequiredError);
+      return;
+    }
 
     if (customerName.trim().length < 2) {
       setErrorMessage(content.checkoutPage.validationNameRequired);
@@ -311,6 +361,13 @@ export function CheckoutClient() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-7">
+        <GoogleCustomerAuthCard
+          customer={customer}
+          authEnabled={authEnabled}
+          loading={authLoading}
+          onCustomerChange={applyVerifiedCustomer}
+        />
+
         <div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-xs">
           <h2 className="text-lg font-semibold text-[#1d1d1f]">
             {content.checkoutPage.customerHeading}
@@ -366,10 +423,13 @@ export function CheckoutClient() {
                 id="checkout-email"
                 type="email"
                 required={isShowroomPickup}
-                value={customerEmail}
+                readOnly={Boolean(customer)}
+                value={customer ? customer.email : customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 placeholder={content.checkoutPage.emailPlaceholder}
-                className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
+                className={`mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none ${
+                  customer ? 'bg-[#f4f4f6] text-[#52525b]' : 'bg-[#fbfbfd] focus:bg-white'
+                }`}
               />
               {isShowroomPickup ? (
                 <p className="mt-1 text-[11px] font-medium text-[#15803d]">
@@ -673,15 +733,22 @@ export function CheckoutClient() {
 
           <button
             type="submit"
-            disabled={submitting}
-            className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#f5c518] px-6 text-sm font-bold text-[#1d1d1f] shadow-xs transition-colors hover:bg-[#e5b510] disabled:opacity-50"
+            disabled={submitting || authLoading || !customer}
+            className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#f5c518] px-6 text-sm font-bold text-[#1d1d1f] shadow-xs transition-colors hover:bg-[#e5b510] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting
               ? content.checkoutPage.placingOrderLabel
-              : paymentMethod === 'razorpay'
-                ? content.checkoutPage.placeOrderRazorpayCta
-                : content.checkoutPage.placeOrderShowroomCta}
+              : !customer && !authLoading
+                ? content.checkoutPage.authButtonLabel
+                : paymentMethod === 'razorpay'
+                  ? content.checkoutPage.placeOrderRazorpayCta
+                  : content.checkoutPage.placeOrderShowroomCta}
           </button>
+          {!customer && !authLoading ? (
+            <p className="mt-2.5 text-center text-[11px] font-medium text-[#8a6d14]">
+              {content.checkoutPage.authRequiredError}
+            </p>
+          ) : null}
         </div>
       </aside>
     </form>

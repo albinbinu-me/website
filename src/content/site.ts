@@ -101,6 +101,7 @@ export const content = {
     hoursCompact: 'Mon – Sat: 10:00 AM – 8:00 PM | Sun: 11:00 AM – 7:00 PM',
     shortlistLabel: 'Shortlist',
     cartLabel: 'Cart',
+    accountLabel: 'My Orders',
     callCta: 'Call Showroom',
     whatsappCta: 'WhatsApp',
     megaPromoTitle: 'Kottoli Flagship Showroom',
@@ -946,6 +947,47 @@ export const content = {
       'Unable to load Razorpay Checkout right now. Please check your connection and try again.',
     paymentVerificationFailed:
       'Could not verify payment completion yet. If money was debited, your order receipt page will update via webhook.',
+    authSectionTitle: 'Google Verification Required',
+    authSectionDesc:
+      'Sign in once with Google to verify your email, protect showroom stock, and track your orders.',
+    authVerifiedLabel: 'Verified with Google',
+    authButtonLabel: 'Continue with Google',
+    authVerifyingLabel: 'Verifying with Google...',
+    authSwitchAccountLabel: 'Switch Account',
+    authUnavailableLabel:
+      'Google Sign-In is currently unavailable. Please configure Firebase keys in environment variables.',
+    authRequiredError: 'Please sign in with Google before placing an order.',
+    rateLimitError: 'Too many order attempts in a short time. Please wait a few minutes.',
+    pickupLimitError:
+      'You already have 2 active Showroom Pickup reservations. Complete or cancel an existing booking in My Orders first.',
+  },
+
+  accountPage: {
+    eyebrow: 'Customer Account',
+    title: 'My Orders & Verified Profile',
+    subtitle:
+      'Sign in with Google to view your Mall of Decor orders, download receipts, and manage pending showroom pickups.',
+    ordersHeading: 'Your Order History',
+    emptyOrdersTitle: 'No orders placed yet',
+    emptyOrdersDesc: 'Browse home decor, lighting, or idols and check out anytime.',
+    browseCta: 'Explore Catalog',
+    viewReceiptCta: 'View Receipt',
+    cancelOrderCta: 'Cancel Reservation',
+    cancellingLabel: 'Cancelling...',
+    signOutCta: 'Sign Out',
+    statusLabels: {
+      pending: 'Pending',
+      confirmed: 'Confirmed',
+      packed: 'Packed',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+    },
+    paymentLabels: {
+      paid: 'Paid (Razorpay)',
+      pending: 'Awaiting Payment / Pay at Showroom',
+      failed: 'Payment Failed',
+    },
   },
 
   orderConfirmationPage: {

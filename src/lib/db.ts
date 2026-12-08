@@ -276,10 +276,27 @@ export async function ensureSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
 
+        CREATE TABLE IF NOT EXISTS portal_customers (
+          id SERIAL PRIMARY KEY,
+          firebase_uid TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE,
+          phone TEXT NOT NULL DEFAULT '',
+          photo_url TEXT NOT NULL DEFAULT '',
+          default_address_line TEXT NOT NULL DEFAULT '',
+          default_city TEXT NOT NULL DEFAULT 'Kozhikode',
+          default_state TEXT NOT NULL DEFAULT 'Kerala',
+          default_pincode TEXT NOT NULL DEFAULT '',
+          last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
         CREATE TABLE IF NOT EXISTS portal_orders (
           id SERIAL PRIMARY KEY,
           order_number TEXT NOT NULL UNIQUE,
           order_token TEXT NOT NULL,
+          customer_id INTEGER REFERENCES portal_customers(id) ON DELETE SET NULL,
           customer_name TEXT NOT NULL,
           customer_phone TEXT NOT NULL,
           customer_email TEXT NOT NULL DEFAULT '',
@@ -289,12 +306,13 @@ export async function ensureSchema(): Promise<void> {
           pincode TEXT NOT NULL DEFAULT '',
           notes TEXT NOT NULL DEFAULT '',
           delivery_method TEXT NOT NULL DEFAULT 'showroom_pickup',
-          payment_method TEXT NOT NULL DEFAULT 'whatsapp',
+          payment_method TEXT NOT NULL DEFAULT 'razorpay',
           payment_status TEXT NOT NULL DEFAULT 'pending',
           order_status TEXT NOT NULL CHECK (order_status IN ('pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled')) DEFAULT 'pending',
           subtotal_inr INTEGER NOT NULL,
           shipping_inr INTEGER NOT NULL DEFAULT 0,
           total_inr INTEGER NOT NULL,
+          stock_deducted BOOLEAN NOT NULL DEFAULT FALSE,
           razorpay_order_id TEXT NOT NULL DEFAULT '',
           razorpay_payment_id TEXT NOT NULL DEFAULT '',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -319,6 +337,9 @@ export async function ensureSchema(): Promise<void> {
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS stock_qty INTEGER NOT NULL DEFAULT 15;
         ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
+        ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS customer_id INTEGER REFERENCES portal_customers(id) ON DELETE SET NULL;
+        ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN NOT NULL DEFAULT FALSE;
+        CREATE INDEX IF NOT EXISTS idx_portal_orders_customer_id ON portal_orders (customer_id);
         ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_delivery_method_check;
         ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_payment_method_check;
         ALTER TABLE portal_orders DROP CONSTRAINT IF EXISTS portal_orders_payment_status_check;
