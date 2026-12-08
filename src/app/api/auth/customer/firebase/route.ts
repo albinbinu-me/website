@@ -56,6 +56,7 @@ export async function POST(request: Request) {
         `UPDATE portal_customers
          SET firebase_uid = $1,
              email = $2,
+             auth_provider = 'google',
              name = CASE WHEN name = '' THEN $3 ELSE name END,
              photo_url = CASE WHEN $4 <> '' THEN $4 ELSE photo_url END,
              last_login_at = NOW(),

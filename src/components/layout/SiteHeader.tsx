@@ -20,6 +20,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { CUSTOMER_AUTH_EVENT } from '@/components/auth/GoogleCustomerAuthCard';
 import { useCart } from '@/components/products/CartProvider';
 import { useShortlist } from '@/components/products/ShortlistProvider';
 import { content } from '@/content/site';
@@ -147,8 +148,40 @@ export function SiteHeader() {
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [customerFirstName, setCustomerFirstName] = useState<string | null>(null);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
   const mobileSearchRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function syncCustomerAuth() {
+      try {
+        const res = await fetch('/api/auth/customer/me', { cache: 'no-store' });
+        if (!active || !res.ok) {
+          return;
+        }
+        const json = (await res.json()) as {
+          customer?: { name?: string } | null;
+        };
+        if (active) {
+          const full = json.customer?.name?.trim() || '';
+          setCustomerFirstName(full ? (full.split(/\s+/)[0] ?? full) : null);
+        }
+      } catch {
+        // Ignore silent header auth probe error
+      }
+    }
+
+    void syncCustomerAuth();
+    const handleAuthChanged = () => {
+      void syncCustomerAuth();
+    };
+    window.addEventListener(CUSTOMER_AUTH_EVENT, handleAuthChanged);
+    return () => {
+      active = false;
+      window.removeEventListener(CUSTOMER_AUTH_EVENT, handleAuthChanged);
+    };
+  }, []);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -308,14 +341,31 @@ export function SiteHeader() {
               <span>{content.nav.storeLocatorLabel}</span>
             </Link>
 
-            <Link
-              href="/account"
-              aria-label={content.nav.accountLabel}
-              className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-[#e6e3dc] bg-white px-3 text-xs font-semibold text-[#1d1d1f] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1d1d1f]/30 hover:bg-[#faf9f6] hover:shadow-sm"
-            >
-              <User className="h-4 w-4 text-[#9a7b16]" aria-hidden="true" />
-              <span className="hidden sm:inline">{content.nav.accountLabel}</span>
-            </Link>
+            {customerFirstName ? (
+              <Link
+                href="/account"
+                aria-label={content.nav.accountLabel}
+                className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 text-xs font-semibold text-[#15803d] shadow-xs transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-sm"
+              >
+                <User className="h-4 w-4 text-[#15803d]" aria-hidden="true" />
+                <span className="hidden max-w-24 truncate sm:inline">{customerFirstName}</span>
+              </Link>
+            ) : (
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <Link
+                  href="/login"
+                  className="inline-flex h-10 items-center rounded-lg border border-[#e6e3dc] bg-white px-3 text-xs font-semibold text-[#1d1d1f] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1d1d1f]/30 hover:bg-[#faf9f6]"
+                >
+                  <span>{content.nav.signInLabel}</span>
+                </Link>
+                <Link
+                  href="/signup"
+                  className="inline-flex h-10 items-center rounded-lg border border-[#e2c25d] bg-[#faf6ee] px-3 text-xs font-semibold text-[#8a6d14] shadow-xs transition-all hover:-translate-y-0.5 hover:bg-[#f5c518] hover:text-[#111113]"
+                >
+                  <span>{content.nav.signUpLabel}</span>
+                </Link>
+              </div>
+            )}
 
             <button
               type="button"
@@ -557,13 +607,32 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <Link
-                href="/account"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-[#9a7b16] transition-colors hover:bg-[#faf9f6]"
-              >
-                {content.nav.accountLabel}
-              </Link>
+              {customerFirstName ? (
+                <Link
+                  href="/account"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-[#15803d] transition-colors hover:bg-[#faf9f6]"
+                >
+                  {content.nav.accountLabel}
+                </Link>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex h-10 items-center justify-center rounded-lg border border-[#d6d3cb] bg-white text-xs font-semibold text-[#1d1d1f]"
+                  >
+                    {content.nav.signInLabel}
+                  </Link>
+                  <Link
+                    href="/signup"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex h-10 items-center justify-center rounded-lg border border-[#e2c25d] bg-[#faf6ee] text-xs font-semibold text-[#8a6d14]"
+                  >
+                    {content.nav.signUpLabel}
+                  </Link>
+                </div>
+              )}
             </nav>
 
             <div className="mt-4 border-t border-[#eceae4] pt-4">

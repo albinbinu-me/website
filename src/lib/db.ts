@@ -283,6 +283,8 @@ export async function ensureSchema(): Promise<void> {
           email TEXT NOT NULL UNIQUE,
           phone TEXT NOT NULL DEFAULT '',
           photo_url TEXT NOT NULL DEFAULT '',
+          password_hash TEXT NOT NULL DEFAULT '',
+          auth_provider TEXT NOT NULL DEFAULT 'google',
           default_address_line TEXT NOT NULL DEFAULT '',
           default_city TEXT NOT NULL DEFAULT 'Kozhikode',
           default_state TEXT NOT NULL DEFAULT 'Kerala',
@@ -337,6 +339,8 @@ export async function ensureSchema(): Promise<void> {
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS sub_category TEXT NOT NULL DEFAULT '';
         ALTER TABLE portal_products ADD COLUMN IF NOT EXISTS stock_qty INTEGER NOT NULL DEFAULT 15;
         ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
+        ALTER TABLE portal_customers ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT '';
+        ALTER TABLE portal_customers ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'google';
         ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS customer_id INTEGER REFERENCES portal_customers(id) ON DELETE SET NULL;
         ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN NOT NULL DEFAULT FALSE;
         CREATE INDEX IF NOT EXISTS idx_portal_orders_customer_id ON portal_orders (customer_id);
