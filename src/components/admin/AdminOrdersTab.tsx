@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Package, Phone, Truck } from 'lucide-react';
+import { Mail, MapPin, Package, Phone, Truck } from 'lucide-react';
 import type { OrderRowDto } from '@/components/admin/admin-types';
 import { content } from '@/content/site';
 import { formatInrPrice } from '@/lib/whatsapp';
@@ -20,9 +20,18 @@ const ORDER_STATUSES: Array<{ value: OrderRowDto['order_status']; label: string 
   { value: 'cancelled', label: content.adminPortal.orders.statusCancelled },
 ];
 
+const ADMIN_RESEND_CTA = 'Resend Email';
+const ADMIN_SENDING_CTA = 'Sending...';
+
 export function AdminOrdersTab({ orders, onRefresh }: AdminOrdersTabProps) {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [resendingOrderNumber, setResendingOrderNumber] = useState<string | null>(null);
+  const [emailFeedback, setEmailFeedback] = useState<{
+    orderNumber: string;
+    message: string;
+    isError: boolean;
+  } | null>(null);
 
   const visibleOrders =
     filterStatus === 'all' ? orders : orders.filter((o) => o.order_status === filterStatus);
@@ -38,6 +47,38 @@ export function AdminOrdersTab({ orders, onRefresh }: AdminOrdersTabProps) {
       await onRefresh();
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  async function handleAdminResendEmail(orderNumber: string) {
+    setResendingOrderNumber(orderNumber);
+    setEmailFeedback(null);
+    try {
+      const res = await fetch('/api/admin/orders/resend-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        recipientEmail?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        setEmailFeedback({
+          orderNumber,
+          message: json.error || 'Could not resend receipt email.',
+          isError: true,
+        });
+        return;
+      }
+      setEmailFeedback({
+        orderNumber,
+        message: `Receipt emailed to ${json.recipientEmail}`,
+        isError: false,
+      });
+    } finally {
+      setResendingOrderNumber(null);
     }
   }
 
@@ -133,6 +174,12 @@ export function AdminOrdersTab({ orders, onRefresh }: AdminOrdersTabProps) {
                         <Phone className="h-3 w-3" aria-hidden="true" />
                         <span>{order.customer_phone}</span>
                       </span>
+                      {order.customer_email ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Mail className="h-3 w-3" aria-hidden="true" />
+                          <span>{order.customer_email}</span>
+                        </span>
+                      ) : null}
                       <span className="inline-flex items-center gap-1">
                         {order.delivery_method === 'showroom_pickup' ? (
                           <MapPin className="h-3 w-3" aria-hidden="true" />
@@ -144,10 +191,25 @@ export function AdminOrdersTab({ orders, onRefresh }: AdminOrdersTabProps) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="text-base font-bold text-[#1d1d1f]">
                       {formatInrPrice(order.total_inr)}
                     </span>
+                    {order.customer_email ? (
+                      <button
+                        type="button"
+                        disabled={resendingOrderNumber === order.order_number}
+                        onClick={() => void handleAdminResendEmail(order.order_number)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-white px-3.5 text-xs font-semibold text-[#1d1d1f] hover:bg-[#f5f5f7] disabled:opacity-50"
+                      >
+                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {resendingOrderNumber === order.order_number
+                            ? ADMIN_SENDING_CTA
+                            : ADMIN_RESEND_CTA}
+                        </span>
+                      </button>
+                    ) : null}
                     <select
                       aria-label={order.order_number}
                       disabled={updatingId === order.id}
@@ -168,6 +230,18 @@ export function AdminOrdersTab({ orders, onRefresh }: AdminOrdersTabProps) {
                     </select>
                   </div>
                 </div>
+
+                {emailFeedback && emailFeedback.orderNumber === order.order_number ? (
+                  <p
+                    className={`mt-3 rounded-xl px-3 py-2 text-xs font-medium ${
+                      emailFeedback.isError
+                        ? 'bg-red-50 text-red-700'
+                        : 'bg-emerald-50 text-[#15803d]'
+                    }`}
+                  >
+                    {emailFeedback.message}
+                  </p>
+                ) : null}
 
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {order.items.map((item) => {

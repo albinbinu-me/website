@@ -446,6 +446,133 @@ export async function markOrderPaidByOrderNumber(
   };
 }
 
+export async function resendOrderReceiptEmail(params: {
+  orderNumber: string;
+  overrideEmail?: string;
+}): Promise<{
+  found: boolean;
+  customerSent: boolean;
+  showroomSent: boolean;
+  customerError?: string;
+  recipientEmail: string;
+}> {
+  const { orderNumber, overrideEmail } = params;
+  const loaded = await dbTransaction(async (client) => {
+    const orderRes = await client.query<{
+      id: number;
+      order_number: string;
+      order_token: string;
+      customer_name: string;
+      customer_phone: string;
+      customer_email: string;
+      address_line: string;
+      city: string;
+      state: string;
+      pincode: string;
+      delivery_method: string;
+      payment_method: string;
+      payment_status: string;
+      subtotal_inr: number;
+      shipping_inr: number;
+      total_inr: number;
+    }>(
+      `SELECT id, order_number, order_token, customer_name, customer_phone, customer_email,
+              address_line, city, state, pincode, delivery_method, payment_method,
+              payment_status, subtotal_inr, shipping_inr, total_inr
+       FROM portal_orders
+       WHERE order_number = $1
+       LIMIT 1`,
+      [orderNumber],
+    );
+    const order = orderRes.rows[0];
+    if (!order) {
+      return null;
+    }
+
+    const cleanOverride = (overrideEmail ?? '').trim().toLowerCase();
+    let finalEmail = order.customer_email.trim();
+    if (cleanOverride && cleanOverride.includes('@')) {
+      finalEmail = cleanOverride;
+      if (!order.customer_email.trim()) {
+        await client.query(
+          'UPDATE portal_orders SET customer_email = $1, updated_at = NOW() WHERE id = $2',
+          [cleanOverride, order.id],
+        );
+      }
+    }
+
+    const itemsRes = await client.query<{
+      productName: string;
+      quantity: number;
+      unitPriceInr: number;
+      lineTotalInr: number;
+    }>(
+      `SELECT product_name AS "productName", quantity,
+              unit_price_inr AS "unitPriceInr", line_total_inr AS "lineTotalInr"
+       FROM portal_order_items
+       WHERE order_id = $1
+       ORDER BY id ASC`,
+      [order.id],
+    );
+
+    return { order, finalEmail, items: itemsRes.rows };
+  });
+
+  if (!loaded) {
+    return {
+      found: false,
+      customerSent: false,
+      showroomSent: false,
+      recipientEmail: '',
+    };
+  }
+
+  const { order, finalEmail, items } = loaded;
+  const isShowroomPickup =
+    order.delivery_method === 'showroom_pickup' || order.payment_method === 'showroom_pickup';
+  const deliveryLabel =
+    order.delivery_method === 'showroom_pickup'
+      ? content.checkoutPage.deliveryPickupTitle
+      : order.delivery_method === 'kozhikode_local'
+        ? content.checkoutPage.deliveryKozhikodeTitle
+        : content.checkoutPage.deliveryCourierTitle;
+  const basePaymentLabel =
+    order.payment_method === 'razorpay'
+      ? content.checkoutPage.paymentRazorpayTitle
+      : content.checkoutPage.paymentShowroomTitle;
+  const paymentLabel =
+    order.payment_status === 'paid' ? `${basePaymentLabel} (Paid)` : basePaymentLabel;
+  const destinationText = isShowroomPickup
+    ? content.contact.addressLine1
+    : [order.address_line, order.city, order.state, order.pincode].filter(Boolean).join(', ');
+  const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || content.brand.domain).replace(/\/+$/, '');
+  const receiptUrl = `${siteOrigin}/orders/${encodeURIComponent(order.order_number)}?token=${encodeURIComponent(order.order_token)}`;
+
+  const emailRes = await sendOrderEmailNotification({
+    orderNumber: order.order_number,
+    receiptUrl,
+    customerName: order.customer_name,
+    customerPhone: order.customer_phone,
+    customerEmail: finalEmail,
+    paymentLabel,
+    deliveryLabel,
+    destinationText,
+    isShowroomPickup,
+    subtotalInr: order.subtotal_inr,
+    shippingInr: order.shipping_inr,
+    totalInr: order.total_inr,
+    items,
+  });
+
+  return {
+    found: true,
+    customerSent: emailRes.customerSent,
+    showroomSent: emailRes.showroomSent,
+    customerError: emailRes.customerError,
+    recipientEmail: finalEmail,
+  };
+}
+
 export async function markOrderFailedAndRestoreStock(orderNumber: string): Promise<void> {
   let stockRestored = false;
 

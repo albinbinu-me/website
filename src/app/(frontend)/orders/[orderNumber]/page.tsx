@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { CheckCircle2, MailCheck, MailWarning, MessageCircle } from 'lucide-react';
 import { PrintReceiptButton } from '@/components/orders/PrintReceiptButton';
+import { ResendReceiptEmailButton } from '@/components/orders/ResendReceiptEmailButton';
 import { content } from '@/content/site';
 import { dbQuery } from '@/lib/db';
 import { timingSafeEqualHex } from '@/lib/orders';
@@ -276,7 +277,13 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
             </div>
           </dl>
 
-          <div className="mt-7 flex flex-wrap gap-3 print:hidden">
+          <ResendReceiptEmailButton
+            orderNumber={matchedOrder.order_number}
+            orderToken={matchedOrder.order_token}
+            initialEmail={matchedOrder.customer_email}
+          />
+
+          <div className="mt-6 flex flex-wrap gap-3 print:hidden">
             <PrintReceiptButton />
             <Link
               href="/products"
