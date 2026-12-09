@@ -124,7 +124,7 @@ function getPool(): Pool {
       connectionString,
       max: 10,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 15_000,
       stream: createDnsAwareStream,
     };
     globalThis.__modPgPool = new Pool(config);
@@ -294,6 +294,19 @@ export async function ensureSchema(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
 
+        CREATE TABLE IF NOT EXISTS portal_customer_resets (
+          id SERIAL PRIMARY KEY,
+          email TEXT NOT NULL,
+          code_hash TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          expires_at TIMESTAMPTZ NOT NULL,
+          used_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_portal_customer_resets_email
+          ON portal_customer_resets (email, created_at DESC);
+
         CREATE TABLE IF NOT EXISTS portal_orders (
           id SERIAL PRIMARY KEY,
           order_number TEXT NOT NULL UNIQUE,
@@ -387,7 +400,8 @@ export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   } catch (error) {
     const code = (error as { code?: string } | null)?.code;
     const msg = error instanceof Error ? error.message : '';
-    const isTransient = code === 'ECONNRESET' || msg.includes('Connection terminated');
+    const isTransient =
+      code === 'ECONNRESET' || msg.includes('Connection terminated') || msg.includes('timeout');
     if (!isTransient) {
       throw error;
     }

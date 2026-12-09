@@ -18,7 +18,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
 
   return (
     <div className="bg-white py-12 sm:py-16">
-      <div className="mx-auto max-w-xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9a7b16]">
           {content.accountPage.eyebrow}
         </p>

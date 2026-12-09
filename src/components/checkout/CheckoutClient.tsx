@@ -4,12 +4,20 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, CreditCard, MapPin, ShoppingBag, Store, Truck } from 'lucide-react';
-import { GoogleCustomerAuthCard } from '@/components/auth/GoogleCustomerAuthCard';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CreditCard,
+  LogOut,
+  MapPin,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  Truck,
+} from 'lucide-react';
+import { useCustomerAuth } from '@/components/auth/CustomerAuthProvider';
 import { useCart } from '@/components/products/CartProvider';
 import { content } from '@/content/site';
-import type { PortalCustomer } from '@/lib/auth';
-import type { FirebaseClientConfig } from '@/lib/firebase-client';
 import {
   calculateShippingInr,
   isShowroomPickupOrder,
@@ -91,71 +99,34 @@ function loadRazorpayScript(): Promise<boolean> {
 export function CheckoutClient() {
   const router = useRouter();
   const { items, subtotalInr, clearCart } = useCart();
+  const { customer, loading: authLoading, openAuthModal, logout } = useCustomerAuth();
 
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerName, setCustomerName] = useState<string | null>(null);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
   const [customerEmail, setCustomerEmail] = useState('');
-  const [addressLine, setAddressLine] = useState('');
-  const [city, setCity] = useState('Kozhikode');
-  const [stateName, setStateName] = useState('Kerala');
-  const [pincode, setPincode] = useState('');
+  const [addressLine, setAddressLine] = useState<string | null>(null);
+  const [city, setCity] = useState<string | null>(null);
+  const [stateName, setStateName] = useState<string | null>(null);
+  const [pincode, setPincode] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('showroom_pickup');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('showroom_pickup');
   const [razorpayEnabled, setRazorpayEnabled] = useState(false);
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
-  const [customer, setCustomer] = useState<PortalCustomer | null>(null);
-  const [authEnabled, setAuthEnabled] = useState(false);
-  const [firebaseConfig, setFirebaseConfig] = useState<FirebaseClientConfig | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  function applyVerifiedCustomer(verified: PortalCustomer | null) {
-    setCustomer(verified);
-    if (!verified) {
-      return;
-    }
-    setCustomerName((prev) => (prev.trim() ? prev : verified.name));
-    setCustomerEmail(verified.email);
-    setCustomerPhone((prev) => (prev.trim() ? prev : verified.phone));
-    setAddressLine((prev) => (prev.trim() ? prev : verified.defaultAddressLine));
-    setCity((prev) => (prev === 'Kozhikode' && verified.defaultCity ? verified.defaultCity : prev));
-    setStateName((prev) =>
-      prev === 'Kerala' && verified.defaultState ? verified.defaultState : prev,
-    );
-    setPincode((prev) => (prev.trim() ? prev : verified.defaultPincode));
-    setErrorMessage((prev) => (prev === content.checkoutPage.authRequiredError ? null : prev));
-  }
+  const effectiveName = customerName ?? customer?.name ?? '';
+  const effectivePhone = customerPhone ?? customer?.phone ?? '';
+  const effectiveEmail = customer ? customer.email : customerEmail;
+  const effectiveAddress = addressLine ?? customer?.defaultAddressLine ?? '';
+  const effectiveCity = city ?? customer?.defaultCity ?? 'Kozhikode';
+  const effectiveState = stateName ?? customer?.defaultState ?? 'Kerala';
+  const effectivePincode = pincode ?? customer?.defaultPincode ?? '';
 
   useEffect(() => {
     let active = true;
-    fetch('/api/auth/customer/me', { cache: 'no-store' })
-      .then(async (res) => {
-        if (!active || !res.ok) {
-          return;
-        }
-        const json = (await res.json()) as {
-          enabled?: boolean;
-          firebaseConfig?: FirebaseClientConfig | null;
-          customer?: PortalCustomer | null;
-        };
-        if (active) {
-          setAuthEnabled(Boolean(json.enabled));
-          setFirebaseConfig(json.firebaseConfig ?? null);
-          applyVerifiedCustomer(json.customer ?? null);
-        }
-      })
-      .catch(() => {
-        // Leave auth state unverified cleanly if request fails
-      })
-      .finally(() => {
-        if (active) {
-          setAuthLoading(false);
-        }
-      });
-
     fetch('/api/payments/razorpay/config')
       .then(async (res) => {
         if (!active || !res.ok) {
@@ -180,7 +151,7 @@ export function CheckoutClient() {
   }, []);
 
   const isShowroomPickup = isShowroomPickupOrder(deliveryMethod, paymentMethod);
-  const shippingInr = calculateShippingInr(deliveryMethod, city, pincode);
+  const shippingInr = calculateShippingInr(deliveryMethod, effectiveCity, effectivePincode);
   const totalInr = subtotalInr + shippingInr;
   const requiresAddress = !isShowroomPickup;
 
@@ -210,22 +181,26 @@ export function CheckoutClient() {
 
     if (!customer) {
       setErrorMessage(content.checkoutPage.authRequiredError);
+      openAuthModal('login');
       return;
     }
 
-    if (customerName.trim().length < 2) {
+    if (effectiveName.trim().length < 2) {
       setErrorMessage(content.checkoutPage.validationNameRequired);
       return;
     }
-    if (customerPhone.replace(/\D/g, '').length < 10) {
+    if (effectivePhone.replace(/\D/g, '').length < 10) {
       setErrorMessage(content.checkoutPage.validationPhoneInvalid);
       return;
     }
-    if (isShowroomPickup && (!customerEmail.trim() || !customerEmail.includes('@'))) {
+    if (isShowroomPickup && (!effectiveEmail.trim() || !effectiveEmail.includes('@'))) {
       setErrorMessage(content.checkoutPage.validationEmailRequiredForPickup);
       return;
     }
-    if (requiresAddress && (!addressLine.trim() || !city.trim() || !pincode.trim())) {
+    if (
+      requiresAddress &&
+      (!effectiveAddress.trim() || !effectiveCity.trim() || !effectivePincode.trim())
+    ) {
       setErrorMessage(content.checkoutPage.validationAddressRequired);
       return;
     }
@@ -236,13 +211,13 @@ export function CheckoutClient() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerName,
-          customerPhone,
-          customerEmail,
-          addressLine,
-          city,
-          state: stateName,
-          pincode,
+          customerName: effectiveName,
+          customerPhone: effectivePhone,
+          customerEmail: effectiveEmail,
+          addressLine: effectiveAddress,
+          city: effectiveCity,
+          state: effectiveState,
+          pincode: effectivePincode,
           notes,
           deliveryMethod,
           paymentMethod,
@@ -301,9 +276,9 @@ export function CheckoutClient() {
         description: orderNumber,
         order_id: orderJson.razorpayOrderId,
         prefill: {
-          name: customerName.trim(),
-          email: customerEmail.trim(),
-          contact: customerPhone.trim(),
+          name: effectiveName.trim(),
+          email: effectiveEmail.trim(),
+          contact: effectivePhone.trim(),
         },
         theme: {
           color: '#1d1d1f',
@@ -365,13 +340,60 @@ export function CheckoutClient() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-7">
-        <GoogleCustomerAuthCard
-          customer={customer}
-          authEnabled={authEnabled}
-          firebaseConfig={firebaseConfig}
-          loading={authLoading}
-          onCustomerChange={applyVerifiedCustomer}
-        />
+        {authLoading ? (
+          <div className="h-20 animate-pulse rounded-2xl border border-[#eceae4] bg-white" />
+        ) : customer ? (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-[#15803d]">
+                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#15803d]">
+                    {content.checkoutPage.authVerifiedLabel}
+                  </p>
+                  <p className="mt-0.5 text-sm font-semibold text-[#1d1d1f]">{customer.name}</p>
+                  <p className="text-xs text-[#52525b]">{customer.email}</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#d6d3cb] bg-white px-3.5 text-xs font-semibold text-[#1d1d1f] transition-colors hover:bg-[#faf9f6]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{content.checkoutPage.authSwitchAccountLabel}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[#e2c25d]/70 bg-[#faf8f2] p-5 shadow-xs sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f5c518]/20 text-[#9a7b16]">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-[#1d1d1f]">
+                    {content.checkoutPage.authBannerHeading}
+                  </h2>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#52525b]">
+                    {content.checkoutPage.authBannerSubtext}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#18181b] px-5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#27272a]"
+              >
+                {content.checkoutPage.authOpenCta}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-xs">
           <h2 className="text-lg font-semibold text-[#1d1d1f]">
@@ -390,7 +412,7 @@ export function CheckoutClient() {
                 id="checkout-name"
                 type="text"
                 required
-                value={customerName}
+                value={effectiveName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder={content.checkoutPage.namePlaceholder}
                 className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
@@ -408,7 +430,7 @@ export function CheckoutClient() {
                 id="checkout-phone"
                 type="tel"
                 required
-                value={customerPhone}
+                value={effectivePhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder={content.checkoutPage.phonePlaceholder}
                 className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
@@ -429,7 +451,7 @@ export function CheckoutClient() {
                 type="email"
                 required={isShowroomPickup}
                 readOnly={Boolean(customer)}
-                value={customer ? customer.email : customerEmail}
+                value={effectiveEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 placeholder={content.checkoutPage.emailPlaceholder}
                 className={`mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none ${
@@ -456,7 +478,7 @@ export function CheckoutClient() {
                     id="checkout-address"
                     type="text"
                     required
-                    value={addressLine}
+                    value={effectiveAddress}
                     onChange={(e) => setAddressLine(e.target.value)}
                     placeholder={content.checkoutPage.addressPlaceholder}
                     className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
@@ -474,7 +496,7 @@ export function CheckoutClient() {
                     id="checkout-city"
                     type="text"
                     required
-                    value={city}
+                    value={effectiveCity}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder={content.checkoutPage.cityPlaceholder}
                     className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
@@ -492,7 +514,7 @@ export function CheckoutClient() {
                     <input
                       id="checkout-state"
                       type="text"
-                      value={stateName}
+                      value={effectiveState}
                       onChange={(e) => setStateName(e.target.value)}
                       placeholder={content.checkoutPage.statePlaceholder}
                       className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
@@ -509,7 +531,7 @@ export function CheckoutClient() {
                       id="checkout-pincode"
                       type="text"
                       required
-                      value={pincode}
+                      value={effectivePincode}
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder={content.checkoutPage.pincodePlaceholder}
                       className="mt-1.5 h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
@@ -738,13 +760,19 @@ export function CheckoutClient() {
 
           <button
             type="submit"
-            disabled={submitting || authLoading || !customer}
+            disabled={submitting || authLoading}
+            onClick={(e) => {
+              if (!customer && !authLoading) {
+                e.preventDefault();
+                openAuthModal('login');
+              }
+            }}
             className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#f5c518] px-6 text-sm font-bold text-[#1d1d1f] shadow-xs transition-colors hover:bg-[#e5b510] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting
               ? content.checkoutPage.placingOrderLabel
               : !customer && !authLoading
-                ? content.checkoutPage.authButtonLabel
+                ? content.checkoutPage.authOpenCta
                 : paymentMethod === 'razorpay'
                   ? content.checkoutPage.placeOrderRazorpayCta
                   : content.checkoutPage.placeOrderShowroomCta}

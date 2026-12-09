@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AutoRefresh } from '@/components/layout/AutoRefresh';
+import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
+import { CustomerAuthProvider } from '@/components/auth/CustomerAuthProvider';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -43,18 +45,21 @@ export default function RootLayout({
         >
           {content.nav.skipToContent}
         </a>
-        <ShortlistProvider>
-          <CartProvider>
-            <SiteHeader />
-            <main id="main-content" className="flex-1">
-              {children}
-            </main>
-            <SiteFooter />
-            <ShortlistDrawer />
-            <CartDrawer />
-            <FloatingWhatsApp />
-          </CartProvider>
-        </ShortlistProvider>
+        <CustomerAuthProvider>
+          <ShortlistProvider>
+            <CartProvider>
+              <SiteHeader />
+              <main id="main-content" className="flex-1">
+                {children}
+              </main>
+              <SiteFooter />
+              <ShortlistDrawer />
+              <CartDrawer />
+              <CustomerAuthModal />
+              <FloatingWhatsApp />
+            </CartProvider>
+          </ShortlistProvider>
+        </CustomerAuthProvider>
         <AutoRefresh />
       </body>
     </html>

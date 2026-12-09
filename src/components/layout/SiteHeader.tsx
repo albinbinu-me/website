@@ -10,9 +10,11 @@ import {
   Clock,
   Heart,
   LayoutGrid,
+  LogOut,
   MapPin,
   Menu,
   MessageCircle,
+  Package,
   Phone,
   Search,
   ShoppingBag,
@@ -20,7 +22,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { CUSTOMER_AUTH_EVENT } from '@/components/auth/GoogleCustomerAuthCard';
+import { useCustomerAuth } from '@/components/auth/CustomerAuthProvider';
 import { useCart } from '@/components/products/CartProvider';
 import { useShortlist } from '@/components/products/ShortlistProvider';
 import { content } from '@/content/site';
@@ -142,52 +144,24 @@ function SearchSuggestionsPanel({ query, onSelect }: SearchSuggestionsPanelProps
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const { customer, openAuthModal, logout } = useCustomerAuth();
   const { itemCount: cartCount, openDrawer: openCartDrawer } = useCart();
   const { items: shortlistItems, openDrawer } = useShortlist();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [customerFirstName, setCustomerFirstName] = useState<string | null>(null);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
   const mobileSearchRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    async function syncCustomerAuth() {
-      try {
-        const res = await fetch('/api/auth/customer/me', { cache: 'no-store' });
-        if (!active || !res.ok) {
-          return;
-        }
-        const json = (await res.json()) as {
-          customer?: { name?: string } | null;
-        };
-        if (active) {
-          const full = json.customer?.name?.trim() || '';
-          setCustomerFirstName(full ? (full.split(/\s+/)[0] ?? full) : null);
-        }
-      } catch {
-        // Ignore silent header auth probe error
-      }
-    }
-
-    void syncCustomerAuth();
-    const handleAuthChanged = () => {
-      void syncCustomerAuth();
-    };
-    window.addEventListener(CUSTOMER_AUTH_EVENT, handleAuthChanged);
-    return () => {
-      active = false;
-      window.removeEventListener(CUSTOMER_AUTH_EVENT, handleAuthChanged);
-    };
-  }, []);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setMobileOpen(false);
         setMegaMenuOpen(false);
+        setAccountMenuOpen(false);
         setSearchFocused(false);
       }
     }
@@ -195,8 +169,12 @@ export function SiteHeader() {
       const target = event.target as Node;
       const inDesktop = desktopSearchRef.current?.contains(target);
       const inMobile = mobileSearchRef.current?.contains(target);
+      const inAccount = accountMenuRef.current?.contains(target);
       if (!inDesktop && !inMobile) {
         setSearchFocused(false);
+      }
+      if (!inAccount) {
+        setAccountMenuOpen(false);
       }
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -206,6 +184,8 @@ export function SiteHeader() {
       document.removeEventListener('mousedown', handlePointerDown);
     };
   }, []);
+
+  const customerInitial = customer?.name?.trim().charAt(0).toUpperCase() || 'M';
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -341,30 +321,61 @@ export function SiteHeader() {
               <span>{content.nav.storeLocatorLabel}</span>
             </Link>
 
-            {customerFirstName ? (
-              <Link
-                href="/account"
-                aria-label={content.nav.accountLabel}
-                className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 text-xs font-semibold text-[#15803d] shadow-xs transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-sm"
-              >
-                <User className="h-4 w-4 text-[#15803d]" aria-hidden="true" />
-                <span className="hidden max-w-24 truncate sm:inline">{customerFirstName}</span>
-              </Link>
-            ) : (
-              <div className="hidden items-center gap-1.5 sm:flex">
-                <Link
-                  href="/login"
-                  className="inline-flex h-10 items-center rounded-lg border border-[#e6e3dc] bg-white px-3 text-xs font-semibold text-[#1d1d1f] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1d1d1f]/30 hover:bg-[#faf9f6]"
+            {customer ? (
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  aria-expanded={accountMenuOpen}
+                  aria-label={content.nav.accountLabel}
+                  title={customer.name}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#18181b] text-xs font-bold text-[#f5c518] shadow-xs ring-1 ring-[#d4a812]/40 transition-all hover:-translate-y-0.5 hover:bg-[#27272a]"
                 >
-                  <span>{content.nav.signInLabel}</span>
-                </Link>
-                <Link
-                  href="/signup"
-                  className="inline-flex h-10 items-center rounded-lg border border-[#e2c25d] bg-[#faf6ee] px-3 text-xs font-semibold text-[#8a6d14] shadow-xs transition-all hover:-translate-y-0.5 hover:bg-[#f5c518] hover:text-[#111113]"
-                >
-                  <span>{content.nav.signUpLabel}</span>
-                </Link>
+                  <span>{customerInitial}</span>
+                </button>
+
+                {accountMenuOpen ? (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-[#e6e3dc] bg-white p-2 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.22)]">
+                    <div className="border-b border-[#f1efe9] px-3 py-2.5">
+                      <p className="truncate text-xs font-semibold text-[#1d1d1f]">
+                        {customer.name}
+                      </p>
+                      <p className="truncate text-[11px] text-[#6e6e73]">{customer.email}</p>
+                    </div>
+                    <div className="py-1">
+                      <Link
+                        href="/account"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#1d1d1f] transition-colors hover:bg-[#faf9f6]"
+                      >
+                        <Package className="h-3.5 w-3.5 text-[#9a7b16]" aria-hidden="true" />
+                        <span>{content.nav.accountLabel}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          void logout();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-red-700 transition-colors hover:bg-red-50"
+                      >
+                        <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{content.accountPage.signOutCta}</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                aria-label={content.nav.signInLabel}
+                title={content.nav.signInLabel}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e6e3dc] bg-white text-[#1d1d1f] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1d1d1f]/30 hover:bg-[#faf9f6] hover:shadow-sm"
+              >
+                <User className="h-4 w-4" aria-hidden="true" />
+              </button>
             )}
 
             <button
@@ -607,7 +618,7 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              {customerFirstName ? (
+              {customer ? (
                 <Link
                   href="/account"
                   onClick={() => setMobileOpen(false)}
@@ -616,22 +627,16 @@ export function SiteHeader() {
                   {content.nav.accountLabel}
                 </Link>
               ) : (
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="inline-flex h-10 items-center justify-center rounded-lg border border-[#d6d3cb] bg-white text-xs font-semibold text-[#1d1d1f]"
-                  >
-                    {content.nav.signInLabel}
-                  </Link>
-                  <Link
-                    href="/signup"
-                    onClick={() => setMobileOpen(false)}
-                    className="inline-flex h-10 items-center justify-center rounded-lg border border-[#e2c25d] bg-[#faf6ee] text-xs font-semibold text-[#8a6d14]"
-                  >
-                    {content.nav.signUpLabel}
-                  </Link>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    openAuthModal('login');
+                  }}
+                  className="rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#9a7b16] transition-colors hover:bg-[#faf9f6]"
+                >
+                  {content.checkoutPage.authOpenCta}
+                </button>
               )}
             </nav>
 
