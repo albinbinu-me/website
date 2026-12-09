@@ -480,6 +480,7 @@ export async function POST(request: Request) {
     const receiptUrl = `${siteOrigin}/orders/${encodeURIComponent(orderNumber)}?token=${encodeURIComponent(orderToken)}`;
 
     let emailReceiptSent = false;
+    let emailError = '';
     if (input.paymentMethod === 'showroom_pickup') {
       const emailResult = await sendOrderEmailNotification({
         orderNumber,
@@ -502,6 +503,7 @@ export async function POST(request: Request) {
         })),
       });
       emailReceiptSent = emailResult.customerSent;
+      emailError = emailResult.customerError ?? '';
     }
 
     return NextResponse.json(
@@ -519,6 +521,7 @@ export async function POST(request: Request) {
         deliveryMethod: effectiveDeliveryMethod,
         paymentMethod: input.paymentMethod,
         emailReceiptSent,
+        emailError,
       },
       { status: 201 },
     );

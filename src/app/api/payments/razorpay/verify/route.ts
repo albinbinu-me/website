@@ -62,7 +62,11 @@ export async function POST(request: Request) {
     }
 
     const paidResult = await markOrderPaidByOrderNumber(v.orderNumber, v.razorpayPaymentId);
-    return NextResponse.json({ ok: paidResult.paid, emailSent: paidResult.customerEmailSent });
+    return NextResponse.json({
+      ok: paidResult.paid,
+      emailSent: paidResult.customerEmailSent,
+      emailError: paidResult.customerEmailError ?? '',
+    });
   } catch {
     return NextResponse.json({ error: 'Unable to verify payment.' }, { status: 500 });
   }

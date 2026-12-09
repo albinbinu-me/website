@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CheckCircle2, MailCheck, MessageCircle } from 'lucide-react';
+import { CheckCircle2, MailCheck, MailWarning, MessageCircle } from 'lucide-react';
+import { PrintReceiptButton } from '@/components/orders/PrintReceiptButton';
 import { content } from '@/content/site';
 import { dbQuery } from '@/lib/db';
 import { timingSafeEqualHex } from '@/lib/orders';
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 interface OrderPageProps {
   params: Promise<{ orderNumber: string }>;
-  searchParams: Promise<{ token?: string; emailSent?: string }>;
+  searchParams: Promise<{ token?: string; emailSent?: string; emailError?: string }>;
 }
 
 interface MatchedOrderRow {
@@ -49,7 +50,7 @@ interface OrderItemRow {
 
 export default async function OrderConfirmationPage({ params, searchParams }: OrderPageProps) {
   const { orderNumber } = await params;
-  const { token = '', emailSent = '' } = await searchParams;
+  const { token = '', emailSent = '', emailError = '' } = await searchParams;
 
   let matchedOrder: MatchedOrderRow | null = null;
   let orderItems: OrderItemRow[] = [];
@@ -139,6 +140,13 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
       ? `${content.orderConfirmationPage.emailReceiptSentPrefix} ${matchedOrder.customer_email}`
       : null;
 
+  const emailWarningText =
+    emailSent === '0' && matchedOrder.customer_email
+      ? emailError === 'sandbox_domain'
+        ? `Order confirmed! Note: Email receipt to ${matchedOrder.customer_email} was skipped because the store sender uses Resend's test domain (onboarding@resend.dev). Save or print this receipt below.`
+        : `Order confirmed! We could not deliver the receipt email to ${matchedOrder.customer_email} right now — please save or print your receipt below.`
+      : null;
+
   const whatsappMessageLines = [
     `Hello Mall of Decor! Order *${matchedOrder.order_number}* (${paymentLabel})`,
     `Customer: ${matchedOrder.customer_name} (${matchedOrder.customer_phone})`,
@@ -177,6 +185,13 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
             <div className="mt-4 flex items-center gap-2 rounded-2xl border border-[#343d32]/20 bg-[#f1ecdf] px-4 py-3 text-xs font-medium text-[#343d32]">
               <MailCheck className="h-4 w-4 shrink-0 text-[#a44a1d]" aria-hidden="true" />
               <span>{emailNoticeText}</span>
+            </div>
+          ) : null}
+
+          {emailWarningText ? (
+            <div className="mt-4 flex items-start gap-2 rounded-2xl border border-[#a44a1d]/30 bg-[#faf5ec] px-4 py-3 text-xs font-medium text-[#8d3e17]">
+              <MailWarning className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{emailWarningText}</span>
             </div>
           ) : null}
 
@@ -261,7 +276,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
             </div>
           </dl>
 
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3 print:hidden">
+            <PrintReceiptButton />
             <Link
               href="/products"
               className="inline-flex h-11 items-center justify-center rounded-full bg-[#a44a1d] px-6 text-xs font-semibold text-white transition-colors hover:bg-[#8d3e17]"

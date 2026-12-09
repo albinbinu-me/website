@@ -434,6 +434,7 @@ export function CheckoutClient() {
         razorpayOrderId?: string | null;
         razorpayKeyId?: string | null;
         emailReceiptSent?: boolean;
+        emailError?: string;
       };
 
       if (!orderRes.ok || !orderJson.orderNumber || !orderJson.orderToken) {
@@ -451,7 +452,12 @@ export function CheckoutClient() {
 
       if (paymentMethod === 'showroom_pickup') {
         clearCart();
-        router.push(`${baseReceiptUrl}&emailSent=${orderJson.emailReceiptSent ? '1' : '0'}`);
+        const errSuffix = orderJson.emailError
+          ? `&emailError=${encodeURIComponent(orderJson.emailError)}`
+          : '';
+        router.push(
+          `${baseReceiptUrl}&emailSent=${orderJson.emailReceiptSent ? '1' : '0'}${errSuffix}`,
+        );
         return;
       }
 
@@ -503,6 +509,7 @@ export function CheckoutClient() {
             const verifyJson = (await verifyRes.json().catch(() => ({}))) as {
               ok?: boolean;
               emailSent?: boolean;
+              emailError?: string;
               error?: string;
             };
             if (!verifyRes.ok || !verifyJson.ok) {
@@ -511,7 +518,12 @@ export function CheckoutClient() {
               return;
             }
             clearCart();
-            router.push(`${baseReceiptUrl}&emailSent=${verifyJson.emailSent ? '1' : '0'}`);
+            const errSuffix = verifyJson.emailError
+              ? `&emailError=${encodeURIComponent(verifyJson.emailError)}`
+              : '';
+            router.push(
+              `${baseReceiptUrl}&emailSent=${verifyJson.emailSent ? '1' : '0'}${errSuffix}`,
+            );
           } catch {
             showError(content.checkoutPage.paymentVerificationFailed, 3);
             setSubmitting(false);

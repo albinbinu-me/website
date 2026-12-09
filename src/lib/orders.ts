@@ -86,13 +86,18 @@ export async function sendOrderEmailNotification(params: {
   shippingInr: number;
   totalInr: number;
   items: OrderReceiptLineItem[];
-}): Promise<{ customerSent: boolean; showroomSent: boolean }> {
-  const apiKey = process.env.RESEND_API_KEY;
+}): Promise<{ customerSent: boolean; showroomSent: boolean; customerError?: string }> {
+  const apiKey = process.env.RESEND_API_KEY?.trim() || '';
   if (!apiKey || apiKey.includes('placeholder')) {
-    return { customerSent: false, showroomSent: false };
+    return {
+      customerSent: false,
+      showroomSent: false,
+      customerError: 'Email service (RESEND_API_KEY) is not configured.',
+    };
   }
-  const from = process.env.ENQUIRY_FROM_EMAIL || 'Mall of Decor <onboarding@resend.dev>';
-  const showroomTo = process.env.ENQUIRY_TO_EMAIL || content.contact.email;
+  const from = (process.env.ENQUIRY_FROM_EMAIL || 'Mall of Decor <onboarding@resend.dev>').trim();
+  const showroomTo = (process.env.ENQUIRY_TO_EMAIL || content.contact.email).trim();
+  const cleanCustomerEmail = params.customerEmail.trim();
 
   const textItems = params.items.map(
     (item) =>
@@ -199,47 +204,73 @@ export async function sendOrderEmailNotification(params: {
 
   let showroomSent = false;
   let customerSent = false;
+  let customerError: string | undefined;
   const resend = new Resend(apiKey);
 
   try {
     const showroomResult = await resend.emails.send({
       from,
       to: [showroomTo],
+      replyTo: cleanCustomerEmail.includes('@') ? cleanCustomerEmail : undefined,
       subject: params.isShowroomPickup
         ? `Showroom Pickup Order ${params.orderNumber} — ${formatInrPrice(params.totalInr)}`
         : `New Mall of Decor Order ${params.orderNumber} — ${formatInrPrice(params.totalInr)}`,
       text: plainLines,
       html: htmlReceipt,
     });
-    showroomSent = !showroomResult.error;
-  } catch {
+    if (showroomResult.error) {
+      console.error('Resend showroom order email error:', showroomResult.error);
+      showroomSent = false;
+    } else {
+      showroomSent = true;
+    }
+  } catch (err) {
+    console.error('Resend showroom order email threw:', err);
     showroomSent = false;
   }
 
-  if (params.customerEmail && params.customerEmail.includes('@')) {
+  if (cleanCustomerEmail && cleanCustomerEmail.includes('@')) {
     try {
       const customerResult = await resend.emails.send({
         from,
-        to: [params.customerEmail],
+        to: [cleanCustomerEmail],
+        replyTo: showroomTo,
         subject: params.isShowroomPickup
           ? `Showroom Pickup Confirmation & Receipt: ${params.orderNumber} | Mall of Decor`
           : `Order Receipt: ${params.orderNumber} | Mall of Decor`,
         text: plainLines,
         html: htmlReceipt,
       });
-      customerSent = !customerResult.error;
-    } catch {
+      if (customerResult.error) {
+        console.error('Resend customer receipt email error:', customerResult.error);
+        customerSent = false;
+        const rawErrMsg = customerResult.error.message || '';
+        if (
+          /@resend\.dev/i.test(from) ||
+          rawErrMsg.toLowerCase().includes('only send testing emails') ||
+          rawErrMsg.toLowerCase().includes('verify a domain')
+        ) {
+          customerError = 'sandbox_domain';
+        } else {
+          customerError = 'send_failed';
+        }
+      } else {
+        customerSent = true;
+      }
+    } catch (err) {
+      console.error('Resend customer receipt email threw:', err);
       customerSent = false;
+      customerError = 'send_failed';
     }
   }
 
-  return { customerSent, showroomSent };
+  return { customerSent, showroomSent, customerError };
 }
 
 export async function markOrderPaidByOrderNumber(
   orderNumber: string,
   razorpayPaymentId = '',
-): Promise<{ paid: boolean; customerEmailSent: boolean }> {
+): Promise<{ paid: boolean; customerEmailSent: boolean; customerEmailError?: string }> {
   let soldOutTriggered = false;
 
   const settled = await dbTransaction(async (client) => {
@@ -408,7 +439,11 @@ export async function markOrderPaidByOrderNumber(
     items,
   });
 
-  return { paid: true, customerEmailSent: emailRes.customerSent };
+  return {
+    paid: true,
+    customerEmailSent: emailRes.customerSent,
+    customerEmailError: emailRes.customerError,
+  };
 }
 
 export async function markOrderFailedAndRestoreStock(orderNumber: string): Promise<void> {
