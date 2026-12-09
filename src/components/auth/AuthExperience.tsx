@@ -276,7 +276,17 @@ export function AuthExperience({
         setLoginStep('otp');
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : content.adminPortal.common.genericError);
+      const msg = err instanceof Error ? err.message : content.adminPortal.common.genericError;
+      if (msg.includes('Blaze billing') || msg.includes('disabled in Firebase')) {
+        setErrorMsg(
+          'SMS OTP requires Firebase Blaze billing. Sign in instantly with Google or Email & Password below.',
+        );
+        if (!isSignupFlow) {
+          setLoginStep('password');
+        }
+      } else {
+        setErrorMsg(msg);
+      }
     } finally {
       setBusy(false);
     }
@@ -483,8 +493,13 @@ export function AuthExperience({
       return;
     }
 
-    if (!email.trim() && canUseFirebase && cleanTenDigits.length !== 10) {
-      setErrorMsg('Please provide your 10-digit mobile number or email address.');
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+
+    if (cleanTenDigits.length !== 10) {
+      setErrorMsg(content.checkoutPage.validationPhoneInvalid);
       return;
     }
 
@@ -697,6 +712,9 @@ export function AuthExperience({
             </div>
           ) : (
             <div className="space-y-4">
+              {googleButton}
+              {dividerRow}
+
               <div>
                 <label
                   htmlFor={`${uid}-modal-phone`}
@@ -735,17 +753,14 @@ export function AuthExperience({
                 </span>
               </button>
 
-              {dividerRow}
-              {googleButton}
-
-              <div className="pt-1 text-center">
+              <div className="border-t border-[#eae5d9] pt-3 text-center">
                 <button
                   type="button"
                   onClick={() => {
                     resetMessages();
                     setLoginStep('password');
                   }}
-                  className="text-xs font-semibold text-[#6b655b] hover:text-[#a44a1d] hover:underline"
+                  className="text-xs font-semibold text-[#1e1b16] hover:text-[#a44a1d] hover:underline"
                 >
                   {content.checkoutPage.authLoginWithPasswordLink}
                 </button>

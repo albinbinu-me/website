@@ -3,8 +3,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Compass,
   CreditCard,
@@ -91,14 +92,6 @@ const PREFERRED_TIMES = [
   'Evening (5 PM – 8 PM)',
 ] as const;
 
-function isKozhikodePinOrCity(cityName: string, pincode: string): boolean {
-  const cleanCity = cityName.trim().toLowerCase();
-  const cleanPin = pincode.trim();
-  return (
-    cleanPin.startsWith('673') || cleanCity.includes('kozhikode') || cleanCity.includes('calicut')
-  );
-}
-
 const STEP_NUM_1 = '1';
 const STEP_NUM_2 = '2';
 const STEP_NUM_3 = '3';
@@ -117,6 +110,23 @@ const EST_COURIER_TEXT = 'Est. 3–6 business days across India';
 const EST_KOZHIKODE_TEXT = 'Est. Same-day or next-day Kozhikode dispatch';
 const EST_PICKUP_TEXT = 'Ready today during showroom hours';
 const QTY_PREFIX = 'Qty';
+
+function firstNonEmpty(...candidates: Array<unknown>): string {
+  for (const val of candidates) {
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val;
+    }
+  }
+  return '';
+}
+
+function isKozhikodePinOrCity(cityName: string, pincode: string): boolean {
+  const cleanCity = cityName.trim().toLowerCase();
+  const cleanPin = pincode.trim();
+  return (
+    cleanPin.startsWith('673') || cleanCity.includes('kozhikode') || cleanCity.includes('calicut')
+  );
+}
 
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -150,8 +160,9 @@ export function CheckoutClient() {
   const { customer, loading: authLoading, openAuthModal, logout } = useCustomerAuth();
 
   const savedMeta = customer?.defaultAddressMeta ?? {};
+  const errorBannerRef = useRef<HTMLDivElement>(null);
 
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(2);
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [addressKind, setAddressKind] = useState<AddressKind>(
     savedMeta.addressType === 'Work' || savedMeta.addressType === 'Other'
       ? savedMeta.addressType
@@ -191,7 +202,7 @@ export function CheckoutClient() {
   const [notes, setNotes] = useState('');
   const [locationHint, setLocationHint] = useState('');
 
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('kozhikode_local');
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('showroom_pickup');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('showroom_pickup');
   const [razorpayEnabled, setRazorpayEnabled] = useState(false);
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
@@ -199,23 +210,22 @@ export function CheckoutClient() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const effectiveName = customerName ?? (savedMeta.recipientName as string) ?? customer?.name ?? '';
-  const effectivePhone =
-    customerPhone ?? (savedMeta.recipientPhone as string) ?? customer?.phone ?? '';
-  const effectiveAltPhone = alternatePhone ?? (savedMeta.alternatePhone as string) ?? '';
-  const effectiveEmail = customerEmail ?? customer?.email ?? '';
+  // Never let empty strings saved in addressMeta override non-empty account defaults
+  const effectiveName = customerName ?? firstNonEmpty(savedMeta.recipientName, customer?.name);
+  const effectivePhone = customerPhone ?? firstNonEmpty(savedMeta.recipientPhone, customer?.phone);
+  const effectiveAltPhone = alternatePhone ?? firstNonEmpty(savedMeta.alternatePhone);
+  const effectiveEmail = customerEmail ?? firstNonEmpty(customer?.email);
 
-  const effectiveHouseNo = houseNo ?? (savedMeta.houseNo as string) ?? '';
-  const effectiveBuilding = building ?? (savedMeta.building as string) ?? '';
-  const effectiveFloor = floor ?? (savedMeta.floor as string) ?? '';
-  const effectiveStreet =
-    street ?? (savedMeta.street as string) ?? customer?.defaultAddressLine ?? '';
-  const effectiveArea = area ?? (savedMeta.area as string) ?? '';
-  const effectiveLandmark = landmark ?? (savedMeta.landmark as string) ?? '';
-  const effectiveCity = city ?? customer?.defaultCity ?? 'Kozhikode';
-  const effectiveDistrict = district ?? (savedMeta.district as string) ?? 'Kozhikode';
-  const effectiveState = stateName ?? customer?.defaultState ?? 'Kerala';
-  const effectivePincode = pincode ?? customer?.defaultPincode ?? '';
+  const effectiveHouseNo = houseNo ?? firstNonEmpty(savedMeta.houseNo);
+  const effectiveBuilding = building ?? firstNonEmpty(savedMeta.building);
+  const effectiveFloor = floor ?? firstNonEmpty(savedMeta.floor);
+  const effectiveStreet = street ?? firstNonEmpty(savedMeta.street, customer?.defaultAddressLine);
+  const effectiveArea = area ?? firstNonEmpty(savedMeta.area);
+  const effectiveLandmark = landmark ?? firstNonEmpty(savedMeta.landmark);
+  const effectiveCity = city ?? firstNonEmpty(customer?.defaultCity, 'Kozhikode');
+  const effectiveDistrict = district ?? firstNonEmpty(savedMeta.district, 'Kozhikode');
+  const effectiveState = stateName ?? firstNonEmpty(customer?.defaultState, 'Kerala');
+  const effectivePincode = pincode ?? firstNonEmpty(customer?.defaultPincode);
 
   const composedAddressLine = [
     effectiveHouseNo,
@@ -244,10 +254,11 @@ export function CheckoutClient() {
           setRazorpayEnabled(true);
           setRazorpayKeyId(json.keyId);
           setPaymentMethod('razorpay');
+          setDeliveryMethod('kozhikode_local');
         }
       })
       .catch(() => {
-        // Keep Showroom Pickup available when Razorpay config is absent
+        // Keep Showroom Pickup selected if Razorpay config is absent
       });
     return () => {
       active = false;
@@ -265,6 +276,29 @@ export function CheckoutClient() {
     : deliveryMethod === 'kozhikode_local'
       ? EST_KOZHIKODE_TEXT
       : EST_COURIER_TEXT;
+
+  function showError(message: string, targetStep?: 1 | 2 | 3) {
+    setErrorMessage(message);
+    if (targetStep) {
+      setActiveStep(targetStep);
+    }
+    window.setTimeout(() => {
+      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 30);
+  }
+
+  function jumpToStep(step: 1 | 2 | 3) {
+    setActiveStep(step);
+    const target = document.getElementById(`checkout-step-${step}`);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function handleSelectDelivery(next: DeliveryMethod) {
+    setDeliveryMethod(next);
+    if (next !== 'showroom_pickup' && razorpayEnabled && paymentMethod === 'showroom_pickup') {
+      setPaymentMethod('razorpay');
+    }
+  }
 
   function handleUseCurrentLocation() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -287,32 +321,6 @@ export function CheckoutClient() {
       },
       { timeout: 6000 },
     );
-  }
-
-  function handleContinueToStep3() {
-    setErrorMessage(null);
-    if (!customer) {
-      openAuthModal('login');
-      return;
-    }
-    if (effectiveName.trim().length < 2) {
-      setErrorMessage(content.checkoutPage.validationNameRequired);
-      setActiveStep(1);
-      return;
-    }
-    if (effectivePhone.replace(/\D/g, '').length < 10) {
-      setErrorMessage(content.checkoutPage.validationPhoneInvalid);
-      setActiveStep(1);
-      return;
-    }
-    if (
-      deliveryMethod !== 'showroom_pickup' &&
-      (!composedAddressLine.trim() || !effectiveCity.trim() || effectivePincode.trim().length < 6)
-    ) {
-      setErrorMessage(content.checkoutPage.validationAddressRequired);
-      return;
-    }
-    setActiveStep(3);
   }
 
   if (items.length === 0) {
@@ -340,32 +348,40 @@ export function CheckoutClient() {
     setErrorMessage(null);
 
     if (!customer) {
-      setErrorMessage(content.checkoutPage.authRequiredError);
+      showError(content.checkoutPage.authRequiredError, 1);
       openAuthModal('login');
       return;
     }
 
     if (effectiveName.trim().length < 2) {
-      setErrorMessage(content.checkoutPage.validationNameRequired);
-      setActiveStep(1);
+      showError(content.checkoutPage.validationNameRequired, 1);
+      document.getElementById('chk-name')?.focus();
       return;
     }
     if (effectivePhone.replace(/\D/g, '').length < 10) {
-      setErrorMessage(content.checkoutPage.validationPhoneInvalid);
-      setActiveStep(1);
+      showError(content.checkoutPage.validationPhoneInvalid, 1);
+      document.getElementById('chk-phone')?.focus();
       return;
     }
-    if (isShowroomPickup && (!effectiveEmail.trim() || !effectiveEmail.includes('@'))) {
-      setErrorMessage(content.checkoutPage.validationEmailRequiredForPickup);
-      setActiveStep(1);
+    if (effectiveEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(effectiveEmail.trim())) {
+      showError('Please enter a valid email address.', 1);
+      document.getElementById('chk-email')?.focus();
+      return;
+    }
+    if (
+      isShowroomPickup &&
+      (!effectiveEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(effectiveEmail.trim()))
+    ) {
+      showError(content.checkoutPage.validationEmailRequiredForPickup, 1);
+      document.getElementById('chk-email')?.focus();
       return;
     }
     if (
       requiresAddress &&
       (!composedAddressLine.trim() || !effectiveCity.trim() || effectivePincode.trim().length < 6)
     ) {
-      setErrorMessage(content.checkoutPage.validationAddressRequired);
-      setActiveStep(2);
+      showError(content.checkoutPage.validationAddressRequired, 2);
+      document.getElementById('chk-house')?.focus();
       return;
     }
 
@@ -377,31 +393,31 @@ export function CheckoutClient() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerName: effectiveName,
-          customerPhone: effectivePhone,
-          customerEmail: effectiveEmail,
+          customerName: effectiveName.trim(),
+          customerPhone: effectivePhone.trim(),
+          customerEmail: effectiveEmail.trim(),
           addressLine: composedAddressLine,
-          city: effectiveCity,
-          state: effectiveState,
-          pincode: effectivePincode,
+          city: effectiveCity.trim(),
+          state: effectiveState.trim(),
+          pincode: effectivePincode.trim(),
           notes: combinedNotes,
           saveAddress,
           addressMeta: {
             addressType: addressKind,
-            recipientName: effectiveName,
-            recipientPhone: effectivePhone,
-            alternatePhone: effectiveAltPhone,
-            houseNo: effectiveHouseNo,
-            building: effectiveBuilding,
-            floor: effectiveFloor,
-            street: effectiveStreet,
-            area: effectiveArea,
-            landmark: effectiveLandmark,
-            district: effectiveDistrict,
+            recipientName: effectiveName.trim(),
+            recipientPhone: effectivePhone.trim(),
+            alternatePhone: effectiveAltPhone.trim(),
+            houseNo: effectiveHouseNo.trim(),
+            building: effectiveBuilding.trim(),
+            floor: effectiveFloor.trim(),
+            street: effectiveStreet.trim(),
+            area: effectiveArea.trim(),
+            landmark: effectiveLandmark.trim(),
+            district: effectiveDistrict.trim(),
             liftAvailable,
             vehicleAccess,
             preferredTime,
-            deliveryInstructions,
+            deliveryInstructions: deliveryInstructions.trim(),
           },
           deliveryMethod,
           paymentMethod,
@@ -409,7 +425,7 @@ export function CheckoutClient() {
         }),
       });
 
-      const orderJson = (await orderRes.json()) as {
+      const orderJson = (await orderRes.json().catch(() => ({}))) as {
         error?: string;
         orderNumber?: string;
         orderToken?: string;
@@ -421,7 +437,10 @@ export function CheckoutClient() {
       };
 
       if (!orderRes.ok || !orderJson.orderNumber || !orderJson.orderToken) {
-        setErrorMessage(orderJson.error ?? content.adminPortal.common.genericError);
+        if (orderRes.status === 401) {
+          openAuthModal('login');
+        }
+        showError(orderJson.error ?? content.adminPortal.common.genericError);
         setSubmitting(false);
         return;
       }
@@ -438,7 +457,7 @@ export function CheckoutClient() {
 
       const checkoutKeyId = orderJson.razorpayKeyId || razorpayKeyId;
       if (!orderJson.razorpayOrderId || !checkoutKeyId) {
-        setErrorMessage(content.checkoutPage.paymentRazorpayUnavailable);
+        showError(content.checkoutPage.paymentRazorpayUnavailable, 3);
         setSubmitting(false);
         return;
       }
@@ -446,7 +465,7 @@ export function CheckoutClient() {
       const scriptLoaded = await loadRazorpayScript();
       const win = window as RazorpayWindow;
       if (!scriptLoaded || !win.Razorpay) {
-        setErrorMessage(content.checkoutPage.paymentScriptLoadFailed);
+        showError(content.checkoutPage.paymentScriptLoadFailed, 3);
         setSubmitting(false);
         return;
       }
@@ -487,21 +506,21 @@ export function CheckoutClient() {
               error?: string;
             };
             if (!verifyRes.ok || !verifyJson.ok) {
-              setErrorMessage(verifyJson.error || content.checkoutPage.paymentVerificationFailed);
+              showError(verifyJson.error || content.checkoutPage.paymentVerificationFailed, 3);
               setSubmitting(false);
               return;
             }
             clearCart();
             router.push(`${baseReceiptUrl}&emailSent=${verifyJson.emailSent ? '1' : '0'}`);
           } catch {
-            setErrorMessage(content.checkoutPage.paymentVerificationFailed);
+            showError(content.checkoutPage.paymentVerificationFailed, 3);
             setSubmitting(false);
           }
         },
         modal: {
           ondismiss: () => {
             if (!settled) {
-              setErrorMessage(content.checkoutPage.paymentCancelled);
+              showError(content.checkoutPage.paymentCancelled, 3);
               setSubmitting(false);
             }
           },
@@ -510,20 +529,17 @@ export function CheckoutClient() {
 
       rzp.on('payment.failed', (failed) => {
         settled = true;
-        setErrorMessage(failed?.error?.description || content.checkoutPage.paymentFailedFallback);
+        showError(failed?.error?.description || content.checkoutPage.paymentFailedFallback, 3);
         setSubmitting(false);
       });
 
       rzp.open();
     } catch {
-      setErrorMessage(content.adminPortal.common.genericError);
+      showError(content.adminPortal.common.genericError);
       setSubmitting(false);
     }
   }
 
-  const verifiedContactText = [effectiveName, effectivePhone, effectiveEmail]
-    .filter(Boolean)
-    .join(' · ');
   const deliveringToPreview = isShowroomPickup
     ? COLLECTING_AT_KOTTOLI
     : composedAddressLine
@@ -532,7 +548,7 @@ export function CheckoutClient() {
   const estLabel = `${content.checkoutPage.estimatedDeliveryPrefix} ${estimatedDeliveryText}`;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} noValidate className="space-y-8">
       {/* Page 9 3-Step Indicator Bar */}
       <div className="flex flex-wrap items-center gap-3 border-b border-[#eae5d9] pb-5">
         {[
@@ -541,18 +557,15 @@ export function CheckoutClient() {
           { step: 3 as const, num: STEP_NUM_3, label: content.checkoutPage.step3Title },
         ].map((item) => {
           const isCurrent = activeStep === item.step;
-          const isDone = activeStep > item.step;
           return (
             <button
               key={item.step}
               type="button"
-              onClick={() => setActiveStep(item.step)}
+              onClick={() => jumpToStep(item.step)}
               className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
                 isCurrent
                   ? 'border-[#1e1b16] bg-[#1e1b16] text-white'
-                  : isDone
-                    ? 'border-[#343d32]/30 bg-[#343d32]/10 text-[#343d32]'
-                    : 'border-[#eae5d9] bg-white text-[#6b655b] hover:text-[#1e1b16]'
+                  : 'border-[#eae5d9] bg-white text-[#6b655b] hover:text-[#1e1b16]'
               }`}
             >
               <span>{item.num}</span>
@@ -561,6 +574,17 @@ export function CheckoutClient() {
           );
         })}
       </div>
+
+      {errorMessage ? (
+        <div
+          ref={errorBannerRef}
+          role="alert"
+          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-xs font-semibold text-red-700"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorMessage}</span>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
@@ -619,91 +643,82 @@ export function CheckoutClient() {
             </div>
           )}
 
-          {/* Step 1: Contact */}
-          <section className="rounded-2xl border border-[#eae5d9] bg-white p-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-serif text-xl font-semibold text-[#1e1b16]">{STEP_1_HEADER}</h2>
-              {activeStep !== 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(1)}
-                  className="text-xs font-semibold text-[#a44a1d] hover:underline"
+          {/* Step 1: Contact (Always visible so nothing is hidden) */}
+          <section
+            id="checkout-step-1"
+            className="rounded-2xl border border-[#eae5d9] bg-white p-6"
+          >
+            <h2 className="font-serif text-xl font-semibold text-[#1e1b16]">{STEP_1_HEADER}</h2>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="chk-name"
+                  className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
                 >
-                  {content.checkoutPage.editLabel}
-                </button>
-              ) : null}
-            </div>
-
-            {activeStep !== 1 && verifiedContactText ? (
-              <p className="mt-2 text-xs text-[#6b655b]">{verifiedContactText}</p>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="chk-name"
-                    className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
-                  >
-                    {content.checkoutPage.recipientNameLabel}
-                  </label>
-                  <input
-                    id="chk-name"
-                    type="text"
-                    required
-                    value={effectiveName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder={content.checkoutPage.namePlaceholder}
-                    className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="chk-phone"
-                    className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
-                  >
-                    {content.checkoutPage.recipientMobileLabel}
-                  </label>
-                  <input
-                    id="chk-phone"
-                    type="tel"
-                    required
-                    value={effectivePhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder={content.checkoutPage.phonePlaceholder}
-                    className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="chk-email"
-                    className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
-                  >
-                    {isShowroomPickup
-                      ? content.checkoutPage.emailRequiredLabel
-                      : content.checkoutPage.emailLabel}
-                  </label>
-                  <input
-                    id="chk-email"
-                    type="email"
-                    required={isShowroomPickup}
-                    value={effectiveEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    placeholder={content.checkoutPage.emailPlaceholder}
-                    className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                  />
-                  {isShowroomPickup ? (
-                    <p className="mt-1 text-[11px] text-[#6b655b]">
-                      {content.checkoutPage.emailPickupHint}
-                    </p>
-                  ) : null}
-                </div>
+                  {content.checkoutPage.recipientNameLabel}
+                </label>
+                <input
+                  id="chk-name"
+                  type="text"
+                  value={effectiveName}
+                  onFocus={() => setActiveStep(1)}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={content.checkoutPage.namePlaceholder}
+                  className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                />
               </div>
-            )}
+
+              <div>
+                <label
+                  htmlFor="chk-phone"
+                  className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
+                >
+                  {content.checkoutPage.recipientMobileLabel}
+                </label>
+                <input
+                  id="chk-phone"
+                  type="tel"
+                  value={effectivePhone}
+                  onFocus={() => setActiveStep(1)}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder={content.checkoutPage.phonePlaceholder}
+                  className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="chk-email"
+                  className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
+                >
+                  {isShowroomPickup
+                    ? content.checkoutPage.emailRequiredLabel
+                    : content.checkoutPage.emailLabel}
+                </label>
+                <input
+                  id="chk-email"
+                  type="email"
+                  value={effectiveEmail}
+                  onFocus={() => setActiveStep(1)}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder={content.checkoutPage.emailPlaceholder}
+                  className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                />
+                {isShowroomPickup ? (
+                  <p className="mt-1 text-[11px] text-[#6b655b]">
+                    {content.checkoutPage.emailPickupHint}
+                  </p>
+                ) : null}
+              </div>
+            </div>
           </section>
 
           {/* Step 2: Delivery Address */}
-          <section className="rounded-2xl border border-[#eae5d9] bg-white p-6">
+          <section
+            id="checkout-step-2"
+            className="rounded-2xl border border-[#eae5d9] bg-white p-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-serif text-xl font-semibold text-[#1e1b16]">{STEP_2_HEADER}</h2>
@@ -711,22 +726,36 @@ export function CheckoutClient() {
                   {content.checkoutPage.requiredMarkNote}
                 </p>
               </div>
-              {activeStep !== 2 ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveStep(2)}
-                  className="text-xs font-semibold text-[#a44a1d] hover:underline"
-                >
-                  {content.checkoutPage.editLabel}
-                </button>
-              ) : null}
+
+              <button
+                type="button"
+                onClick={handleUseCurrentLocation}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#a44a1d] hover:underline"
+              >
+                <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{content.checkoutPage.useLocationLabel}</span>
+              </button>
             </div>
 
-            {activeStep !== 2 ? (
-              <p className="mt-2 text-xs text-[#6b655b]">{deliveringToPreview}</p>
-            ) : (
-              <div className="mt-5 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-5 space-y-5">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-4 py-3 text-xs font-semibold text-[#1e1b16]">
+                <input
+                  type="checkbox"
+                  checked={deliveryMethod === 'showroom_pickup'}
+                  onChange={(event) => {
+                    if (event.target.checked) {
+                      setDeliveryMethod('showroom_pickup');
+                    } else {
+                      handleSelectDelivery(isKozhikodePin ? 'kozhikode_local' : 'india_courier');
+                    }
+                  }}
+                  className="h-4 w-4 accent-[#a44a1d]"
+                />
+                <span>{PICKUP_SKIP_ADDRESS_LABEL}</span>
+              </label>
+
+              {deliveryMethod !== 'showroom_pickup' ? (
+                <>
                   <div className="flex flex-wrap gap-2">
                     {ADDRESS_KINDS.map((kind) => (
                       <button
@@ -744,341 +773,326 @@ export function CheckoutClient() {
                     ))}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleUseCurrentLocation}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#a44a1d] hover:underline"
-                  >
-                    <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{content.checkoutPage.useLocationLabel}</span>
-                  </button>
-                </div>
+                  {locationHint ? (
+                    <p className="rounded-xl bg-[#f1ecdf] px-3.5 py-2 text-xs text-[#6b655b]">
+                      {locationHint}
+                    </p>
+                  ) : null}
 
-                {locationHint ? (
-                  <p className="rounded-xl bg-[#f1ecdf] px-3.5 py-2 text-xs text-[#6b655b]">
-                    {locationHint}
-                  </p>
-                ) : null}
-
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-4 py-3 text-xs font-semibold text-[#1e1b16]">
-                  <input
-                    type="checkbox"
-                    checked={deliveryMethod === 'showroom_pickup'}
-                    onChange={(event) => {
-                      if (event.target.checked) {
-                        setDeliveryMethod('showroom_pickup');
-                      } else {
-                        setDeliveryMethod(isKozhikodePin ? 'kozhikode_local' : 'india_courier');
-                      }
-                    }}
-                    className="h-4 w-4 accent-[#a44a1d]"
-                  />
-                  <span>{PICKUP_SKIP_ADDRESS_LABEL}</span>
-                </label>
-
-                {deliveryMethod !== 'showroom_pickup' ? (
-                  <>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <div>
-                        <label
-                          htmlFor="chk-house"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.houseNoLabel}
-                        </label>
-                        <input
-                          id="chk-house"
-                          type="text"
-                          value={effectiveHouseNo}
-                          onChange={(e) => setHouseNo(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-building"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.buildingLabel}
-                        </label>
-                        <input
-                          id="chk-building"
-                          type="text"
-                          value={effectiveBuilding}
-                          onChange={(e) => setBuilding(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-floor"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.floorLabel}
-                        </label>
-                        <input
-                          id="chk-floor"
-                          type="text"
-                          value={effectiveFloor}
-                          onChange={(e) => setFloor(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="chk-street"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.streetLabel}
-                        </label>
-                        <input
-                          id="chk-street"
-                          type="text"
-                          value={effectiveStreet}
-                          onChange={(e) => setStreet(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-area"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.areaLabel}
-                        </label>
-                        <input
-                          id="chk-area"
-                          type="text"
-                          value={effectiveArea}
-                          onChange={(e) => setArea(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="chk-landmark"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.landmarkLabel}
-                        </label>
-                        <input
-                          id="chk-landmark"
-                          type="text"
-                          value={effectiveLandmark}
-                          onChange={(e) => setLandmark(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-alt-phone"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.alternateMobileLabel}
-                        </label>
-                        <input
-                          id="chk-alt-phone"
-                          type="tel"
-                          value={effectiveAltPhone}
-                          onChange={(e) => setAlternatePhone(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                      <div>
-                        <label
-                          htmlFor="chk-city"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.cityLabel}
-                        </label>
-                        <input
-                          id="chk-city"
-                          type="text"
-                          value={effectiveCity}
-                          onChange={(e) => setCity(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-district"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.districtLabel}
-                        </label>
-                        <input
-                          id="chk-district"
-                          type="text"
-                          value={effectiveDistrict}
-                          onChange={(e) => setDistrict(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-state"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.stateLabel}
-                        </label>
-                        <input
-                          id="chk-state"
-                          type="text"
-                          value={effectiveState}
-                          onChange={(e) => setStateName(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-pin"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.pincodeLabel}
-                        </label>
-                        <input
-                          id="chk-pin"
-                          type="text"
-                          maxLength={6}
-                          value={effectivePincode}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setPincode(val);
-                            if (val.startsWith('673')) {
-                              setDeliveryMethod('kozhikode_local');
-                            } else if (val.length >= 6 && deliveryMethod === 'kozhikode_local') {
-                              setDeliveryMethod('india_courier');
-                            }
-                          }}
-                          placeholder={content.checkoutPage.pincodePlaceholder}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {isKozhikodePin ? (
-                      <p className="inline-flex items-center gap-1.5 rounded-full bg-[#343d32]/10 px-3 py-1 text-xs font-semibold text-[#343d32]">
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{KOZHIKODE_PIN_OK_BADGE}</span>
-                      </p>
-                    ) : null}
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="chk-vehicle"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.vehicleAccessLabel}
-                        </label>
-                        <select
-                          id="chk-vehicle"
-                          value={vehicleAccess}
-                          onChange={(e) => setVehicleAccess(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        >
-                          {VEHICLE_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="chk-time"
-                          className="mb-1 block text-xs font-semibold text-[#1e1b16]"
-                        >
-                          {content.checkoutPage.preferredTimeLabel}
-                        </label>
-                        <select
-                          id="chk-time"
-                          value={preferredTime}
-                          onChange={(e) => setPreferredTime(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
-                        >
-                          {PREFERRED_TIMES.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1e1b16]">
-                        <input
-                          type="checkbox"
-                          checked={liftAvailable}
-                          onChange={(e) => setLiftAvailable(e.target.checked)}
-                          className="h-4 w-4 accent-[#a44a1d]"
-                        />
-                        <span>{content.checkoutPage.liftLabel}</span>
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1e1b16]">
-                        <input
-                          type="checkbox"
-                          checked={saveAddress}
-                          onChange={(e) => setSaveAddress(e.target.checked)}
-                          className="h-4 w-4 accent-[#a44a1d]"
-                        />
-                        <span>{content.checkoutPage.saveAddressLabel}</span>
-                      </label>
-                    </div>
-
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label
-                        htmlFor="chk-instr"
+                        htmlFor="chk-house"
                         className="mb-1 block text-xs font-semibold text-[#1e1b16]"
                       >
-                        {content.checkoutPage.deliveryInstructionsLabel}
+                        {content.checkoutPage.houseNoLabel}
                       </label>
                       <input
-                        id="chk-instr"
+                        id="chk-house"
                         type="text"
-                        value={deliveryInstructions}
-                        onChange={(e) => setDeliveryInstructions(e.target.value)}
-                        placeholder={content.checkoutPage.notesPlaceholder}
+                        value={effectiveHouseNo}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setHouseNo(e.target.value)}
                         className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
                       />
                     </div>
-                  </>
-                ) : null}
+                    <div>
+                      <label
+                        htmlFor="chk-building"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.buildingLabel}
+                      </label>
+                      <input
+                        id="chk-building"
+                        type="text"
+                        value={effectiveBuilding}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setBuilding(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chk-floor"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.floorLabel}
+                      </label>
+                      <input
+                        id="chk-floor"
+                        type="text"
+                        value={effectiveFloor}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setFloor(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#eae5d9] pt-4">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[#6b655b]">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="chk-street"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.streetLabel}
+                      </label>
+                      <input
+                        id="chk-street"
+                        type="text"
+                        value={effectiveStreet}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setStreet(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chk-area"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.areaLabel}
+                      </label>
+                      <input
+                        id="chk-area"
+                        type="text"
+                        value={effectiveArea}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setArea(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="chk-landmark"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.landmarkLabel}
+                      </label>
+                      <input
+                        id="chk-landmark"
+                        type="text"
+                        value={effectiveLandmark}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setLandmark(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chk-alt-phone"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.alternateMobileLabel}
+                      </label>
+                      <input
+                        id="chk-alt-phone"
+                        type="tel"
+                        value={effectiveAltPhone}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setAlternatePhone(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                    <div>
+                      <label
+                        htmlFor="chk-city"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.cityLabel}
+                      </label>
+                      <input
+                        id="chk-city"
+                        type="text"
+                        value={effectiveCity}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chk-district"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.districtLabel}
+                      </label>
+                      <input
+                        id="chk-district"
+                        type="text"
+                        value={effectiveDistrict}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setDistrict(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chk-state"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.stateLabel}
+                      </label>
+                      <input
+                        id="chk-state"
+                        type="text"
+                        value={effectiveState}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => setStateName(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chk-pin"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.pincodeLabel}
+                      </label>
+                      <input
+                        id="chk-pin"
+                        type="text"
+                        maxLength={6}
+                        value={effectivePincode}
+                        onFocus={() => setActiveStep(2)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPincode(val);
+                          if (val.startsWith('673')) {
+                            handleSelectDelivery('kozhikode_local');
+                          } else if (val.length >= 6 && deliveryMethod === 'kozhikode_local') {
+                            handleSelectDelivery('india_courier');
+                          }
+                        }}
+                        placeholder={content.checkoutPage.pincodePlaceholder}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {isKozhikodePin ? (
+                    <p className="inline-flex items-center gap-1.5 rounded-full bg-[#343d32]/10 px-3 py-1 text-xs font-semibold text-[#343d32]">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{KOZHIKODE_PIN_OK_BADGE}</span>
+                    </p>
+                  ) : null}
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="chk-vehicle"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.vehicleAccessLabel}
+                      </label>
+                      <select
+                        id="chk-vehicle"
+                        value={vehicleAccess}
+                        onChange={(e) => setVehicleAccess(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      >
+                        {VEHICLE_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="chk-time"
+                        className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                      >
+                        {content.checkoutPage.preferredTimeLabel}
+                      </label>
+                      <select
+                        id="chk-time"
+                        value={preferredTime}
+                        onChange={(e) => setPreferredTime(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
+                      >
+                        {PREFERRED_TIMES.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1e1b16]">
+                      <input
+                        type="checkbox"
+                        checked={liftAvailable}
+                        onChange={(e) => setLiftAvailable(e.target.checked)}
+                        className="h-4 w-4 accent-[#a44a1d]"
+                      />
+                      <span>{content.checkoutPage.liftLabel}</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#1e1b16]">
+                      <input
+                        type="checkbox"
+                        checked={saveAddress}
+                        onChange={(e) => setSaveAddress(e.target.checked)}
+                        className="h-4 w-4 accent-[#a44a1d]"
+                      />
+                      <span>{content.checkoutPage.saveAddressLabel}</span>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="chk-instr"
+                      className="mb-1 block text-xs font-semibold text-[#1e1b16]"
+                    >
+                      {content.checkoutPage.deliveryInstructionsLabel}
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={billingSame}
-                      onChange={(e) => setBillingSame(e.target.checked)}
-                      className="h-4 w-4 accent-[#a44a1d]"
+                      id="chk-instr"
+                      type="text"
+                      value={deliveryInstructions}
+                      onChange={(e) => setDeliveryInstructions(e.target.value)}
+                      placeholder={content.checkoutPage.notesPlaceholder}
+                      className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] focus:border-[#a44a1d] focus:bg-white focus:outline-none"
                     />
-                    <span>{content.checkoutPage.billingSameLabel}</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleContinueToStep3}
-                    className="inline-flex h-11 items-center justify-center rounded-full bg-[#1e1b16] px-6 text-xs font-semibold text-white transition-colors hover:bg-[#a44a1d]"
-                  >
-                    {content.checkoutPage.continueToPaymentCta}
-                  </button>
-                </div>
+                  </div>
+                </>
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#eae5d9] pt-4">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#6b655b]">
+                  <input
+                    type="checkbox"
+                    checked={billingSame}
+                    onChange={(e) => setBillingSame(e.target.checked)}
+                    className="h-4 w-4 accent-[#a44a1d]"
+                  />
+                  <span>{content.checkoutPage.billingSameLabel}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => jumpToStep(3)}
+                  className="inline-flex h-10 items-center justify-center rounded-full border border-[#eae5d9] bg-[#f7f4ec] px-5 text-xs font-semibold text-[#1e1b16] transition-colors hover:bg-[#efe9db]"
+                >
+                  {content.checkoutPage.continueToPaymentCta}
+                </button>
               </div>
-            )}
+            </div>
           </section>
 
           {/* Step 3: Delivery & Payment */}
-          <section className="rounded-2xl border border-[#eae5d9] bg-white p-6">
+          <section
+            id="checkout-step-3"
+            className="rounded-2xl border border-[#eae5d9] bg-white p-6"
+          >
             <h2 className="font-serif text-xl font-semibold text-[#1e1b16]">{STEP_3_HEADER}</h2>
 
             <div className="mt-5 space-y-6">
@@ -1092,7 +1106,10 @@ export function CheckoutClient() {
                     type="radio"
                     name="deliveryMethod"
                     checked={deliveryMethod === 'showroom_pickup'}
-                    onChange={() => setDeliveryMethod('showroom_pickup')}
+                    onChange={() => {
+                      setActiveStep(3);
+                      setDeliveryMethod('showroom_pickup');
+                    }}
                     className="mt-0.5 accent-[#a44a1d]"
                   />
                   <div>
@@ -1111,7 +1128,10 @@ export function CheckoutClient() {
                     type="radio"
                     name="deliveryMethod"
                     checked={deliveryMethod === 'kozhikode_local'}
-                    onChange={() => setDeliveryMethod('kozhikode_local')}
+                    onChange={() => {
+                      setActiveStep(3);
+                      handleSelectDelivery('kozhikode_local');
+                    }}
                     className="mt-0.5 accent-[#a44a1d]"
                   />
                   <div>
@@ -1130,7 +1150,10 @@ export function CheckoutClient() {
                     type="radio"
                     name="deliveryMethod"
                     checked={deliveryMethod === 'india_courier'}
-                    onChange={() => setDeliveryMethod('india_courier')}
+                    onChange={() => {
+                      setActiveStep(3);
+                      handleSelectDelivery('india_courier');
+                    }}
                     className="mt-0.5 accent-[#a44a1d]"
                   />
                   <div>
@@ -1156,7 +1179,10 @@ export function CheckoutClient() {
                       type="radio"
                       name="paymentMethod"
                       checked={paymentMethod === 'razorpay'}
-                      onChange={() => setPaymentMethod('razorpay')}
+                      onChange={() => {
+                        setActiveStep(3);
+                        setPaymentMethod('razorpay');
+                      }}
                       className="mt-0.5 accent-[#a44a1d]"
                     />
                     <div>
@@ -1181,6 +1207,7 @@ export function CheckoutClient() {
                     name="paymentMethod"
                     checked={paymentMethod === 'showroom_pickup'}
                     onChange={() => {
+                      setActiveStep(3);
                       setPaymentMethod('showroom_pickup');
                       setDeliveryMethod('showroom_pickup');
                     }}

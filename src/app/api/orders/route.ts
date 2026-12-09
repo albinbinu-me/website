@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import { z } from 'zod';
 import { content } from '@/content/site';
+import { sampleProducts } from '@/data/sample-catalog';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
 import { invalidateAdminCache } from '@/lib/admin-cache';
 import { getCustomerSession } from '@/lib/auth';
@@ -32,32 +33,33 @@ function getRazorpayCredentials(): { enabled: boolean; keyId: string; keySecret:
 
 const createOrderSchema = z.object({
   customerName: z.string().trim().min(2),
-  customerPhone: z.string().trim().min(7).max(20),
-  customerEmail: z.string().trim().email().optional().or(z.literal('')),
-  addressLine: z.string().trim().max(300).optional().default(''),
-  city: z.string().trim().max(100).optional().default(''),
-  state: z.string().trim().max(100).optional().default('Kerala'),
-  pincode: z.string().trim().max(12).optional().default(''),
-  notes: z.string().trim().max(400).optional().default(''),
+  customerPhone: z.string().trim().min(7).max(30),
+  customerEmail: z.string().trim().max(160).optional().default(''),
+  addressLine: z.string().trim().max(400).optional().default(''),
+  city: z.string().trim().max(120).optional().default(''),
+  state: z.string().trim().max(120).optional().default('Kerala'),
+  pincode: z.string().trim().max(16).optional().default(''),
+  notes: z.string().trim().max(500).optional().default(''),
   saveAddress: z.boolean().optional().default(true),
   addressMeta: z
     .object({
-      addressType: z.enum(['Home', 'Work', 'Other']).optional(),
-      recipientName: z.string().trim().max(80).optional(),
-      recipientPhone: z.string().trim().max(20).optional(),
-      alternatePhone: z.string().trim().max(20).optional(),
-      houseNo: z.string().trim().max(80).optional(),
-      building: z.string().trim().max(120).optional(),
+      addressType: z.string().trim().max(30).optional(),
+      recipientName: z.string().trim().max(100).optional(),
+      recipientPhone: z.string().trim().max(30).optional(),
+      alternatePhone: z.string().trim().max(30).optional(),
+      houseNo: z.string().trim().max(100).optional(),
+      building: z.string().trim().max(140).optional(),
       floor: z.string().trim().max(60).optional(),
-      street: z.string().trim().max(160).optional(),
-      area: z.string().trim().max(120).optional(),
-      landmark: z.string().trim().max(120).optional(),
-      district: z.string().trim().max(80).optional(),
-      liftAvailable: z.string().trim().max(30).optional(),
-      vehicleAccess: z.string().trim().max(60).optional(),
-      preferredTime: z.string().trim().max(60).optional(),
-      deliveryInstructions: z.string().trim().max(300).optional(),
+      street: z.string().trim().max(200).optional(),
+      area: z.string().trim().max(140).optional(),
+      landmark: z.string().trim().max(140).optional(),
+      district: z.string().trim().max(100).optional(),
+      liftAvailable: z.union([z.boolean(), z.string().trim().max(30)]).optional(),
+      vehicleAccess: z.string().trim().max(100).optional(),
+      preferredTime: z.string().trim().max(100).optional(),
+      deliveryInstructions: z.string().trim().max(400).optional(),
     })
+    .passthrough()
     .optional(),
   deliveryMethod: z.enum(['showroom_pickup', 'kozhikode_local', 'india_courier']),
   paymentMethod: z.enum(['razorpay', 'showroom_pickup']),
@@ -93,14 +95,16 @@ export async function POST(request: Request) {
     const body: unknown = await request.json();
     const parsed = createOrderSchema.safeParse(body);
     if (!parsed.success) {
+      const issueMsg = parsed.error.issues[0]?.message;
       return NextResponse.json(
-        { error: 'Please verify your contact, address, and cart items.' },
+        { error: issueMsg || 'Please verify your contact, address, and cart items.' },
         { status: 400 },
       );
     }
 
     const input = parsed.data;
-    const verifiedEmail = customer.email || (input.customerEmail ?? '').trim().toLowerCase();
+    const submittedEmail = (input.customerEmail ?? '').trim().toLowerCase();
+    const verifiedEmail = submittedEmail || customer.email;
     const effectiveDeliveryMethod =
       input.paymentMethod === 'showroom_pickup' ? 'showroom_pickup' : input.deliveryMethod;
     const isShowroomPickup = isShowroomPickupOrder(effectiveDeliveryMethod, input.paymentMethod);
@@ -113,6 +117,10 @@ export async function POST(request: Request) {
       );
     }
 
+    if (submittedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submittedEmail)) {
+      return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+    }
+
     if (isShowroomPickup && (!verifiedEmail || !verifiedEmail.includes('@'))) {
       return NextResponse.json(
         { error: content.checkoutPage.validationEmailRequiredForPickup },
@@ -122,7 +130,7 @@ export async function POST(request: Request) {
 
     if (
       !isShowroomPickup &&
-      (!input.addressLine.trim() || !input.city.trim() || !input.pincode.trim())
+      (!input.addressLine.trim() || !input.city.trim() || input.pincode.trim().length < 6)
     ) {
       return NextResponse.json(
         { error: content.checkoutPage.validationAddressRequired },
@@ -159,7 +167,7 @@ export async function POST(request: Request) {
     if (input.paymentMethod === 'razorpay' && !razorpayCfg.enabled) {
       return NextResponse.json(
         { error: content.checkoutPage.paymentRazorpayUnavailable },
-        { status: 401 },
+        { status: 400 },
       );
     }
 
@@ -174,7 +182,7 @@ export async function POST(request: Request) {
 
     const created = await dbTransaction(async (client) => {
       const slugs = Array.from(qtyBySlug.keys());
-      const productsRes = await client.query<LockedProductRow>(
+      let productsRes = await client.query<LockedProductRow>(
         `SELECT id, name, slug, category_slug, images_json, price, status, stock_qty
          FROM portal_products
          WHERE slug = ANY($1::text[])
@@ -183,7 +191,50 @@ export async function POST(request: Request) {
         [slugs],
       );
 
-      const bySlug = new Map(productsRes.rows.map((row) => [row.slug, row]));
+      let bySlug = new Map(productsRes.rows.map((row) => [row.slug, row]));
+      const missingSlugs = slugs.filter((s) => !bySlug.has(s));
+      if (missingSlugs.length > 0) {
+        for (const missingSlug of missingSlugs) {
+          const sampleProd = sampleProducts.find((sp) => sp.slug === missingSlug);
+          if (!sampleProd) {
+            continue;
+          }
+          await client.query(
+            `INSERT INTO portal_products (
+               name, slug, category_slug, sub_category, brand_name, images_json,
+               short_description, description, specs_json, price, mrp, featured, status, stock_qty
+             ) VALUES (
+               $1, $2, $3, $4, $5, $6::jsonb,
+               $7, $8, $9::jsonb, $10, $11, $12, $13, $14
+             ) ON CONFLICT (slug) DO NOTHING`,
+            [
+              sampleProd.name,
+              sampleProd.slug,
+              sampleProd.categorySlug,
+              sampleProd.subCategory ?? '',
+              sampleProd.brandName,
+              JSON.stringify(sampleProd.images ?? []),
+              sampleProd.shortDescription,
+              sampleProd.description || sampleProd.shortDescription,
+              JSON.stringify(sampleProd.specs ?? []),
+              sampleProd.price ?? null,
+              sampleProd.mrp ?? null,
+              Boolean(sampleProd.featured),
+              sampleProd.status,
+              typeof sampleProd.stockQty === 'number' ? sampleProd.stockQty : 15,
+            ],
+          );
+        }
+        productsRes = await client.query<LockedProductRow>(
+          `SELECT id, name, slug, category_slug, images_json, price, status, stock_qty
+           FROM portal_products
+           WHERE slug = ANY($1::text[])
+           ORDER BY id ASC
+           FOR UPDATE`,
+          [slugs],
+        );
+        bySlug = new Map(productsRes.rows.map((row) => [row.slug, row]));
+      }
       let subtotalInr = 0;
       let soldOutTriggered = false;
       const lineItems: Array<{

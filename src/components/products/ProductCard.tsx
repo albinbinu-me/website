@@ -160,42 +160,44 @@ export function ProductCard({ product, variant = 'home' }: ProductCardProps) {
           )}
         </div>
 
-        {variant === 'home' ? (
-          <div className="mt-4 flex items-center gap-2 pt-1">
-            {canAddToCart ? (
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1e1b16] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#343d32]"
-              >
-                {justAdded ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{content.productCard.addedToCartLabel}</span>
-                  </>
-                ) : (
-                  <span>{content.productCard.addToCartLabel}</span>
-                )}
-              </button>
-            ) : (
-              <Link
-                href={`/products/${product.slug}`}
-                className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[#1e1b16] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#343d32]"
-              >
-                {content.productCard.viewDetailsLabel}
-              </Link>
-            )}
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center justify-center rounded-full border border-[#d6cfc1] px-3.5 text-xs font-medium text-[#1e1b16] transition-colors hover:border-[#1e1b16] hover:bg-[#f7f4ec]"
+        <div className="mt-4 flex items-center gap-2 pt-1">
+          {canAddToCart ? (
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                variant === 'home'
+                  ? 'bg-[#1e1b16] text-white hover:bg-[#343d32]'
+                  : 'bg-[#a44a1d] text-white hover:bg-[#8d3e17]'
+              }`}
             >
-              {content.footer.whatsappDirectCta}
-            </a>
-          </div>
-        ) : null}
+              {justAdded ? (
+                <>
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{content.productCard.addedToCartLabel}</span>
+                </>
+              ) : (
+                <span>{content.productCard.addToCartLabel}</span>
+              )}
+            </button>
+          ) : (
+            <Link
+              href={`/products/${product.slug}`}
+              className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[#1e1b16] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#343d32]"
+            >
+              {content.productCard.viewDetailsLabel}
+            </Link>
+          )}
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center justify-center rounded-full border border-[#d6cfc1] px-3.5 text-xs font-medium text-[#1e1b16] transition-colors hover:border-[#1e1b16] hover:bg-[#f7f4ec]"
+          >
+            {content.footer.whatsappDirectCta}
+          </a>
+        </div>
       </div>
     </article>
   );
