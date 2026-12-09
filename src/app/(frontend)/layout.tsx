@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
+import { Newsreader, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { AutoRefresh } from '@/components/layout/AutoRefresh';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
 import { CustomerAuthProvider } from '@/components/auth/CustomerAuthProvider';
+import { AutoRefresh } from '@/components/layout/AutoRefresh';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -12,6 +13,20 @@ import { ShortlistDrawer } from '@/components/products/ShortlistDrawer';
 import { ShortlistProvider } from '@/components/products/ShortlistProvider';
 import { content } from '@/content/site';
 import './globals.css';
+
+const displaySerif = Newsreader({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-display-serif',
+  display: 'swap',
+});
+
+const bodySans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body-sans',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(content.brand.domain),
@@ -37,11 +52,15 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
-      <body className="flex min-h-screen flex-col bg-white text-[#1d1d1f] antialiased">
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${displaySerif.variable} ${bodySans.variable}`}
+    >
+      <body className="flex min-h-screen flex-col bg-[#f7f4ec] font-sans text-[#1e1b16] antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#1d1d1f] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#1e1b16] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
         >
           {content.nav.skipToContent}
         </a>

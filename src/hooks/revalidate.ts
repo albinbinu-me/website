@@ -1,6 +1,8 @@
 import { revalidatePath } from 'next/cache';
+import { invalidateAdminCache } from '@/lib/admin-cache';
 
 export function revalidateStorefrontPaths(paths: string[]): void {
+  invalidateAdminCache();
   try {
     for (const path of paths) {
       revalidatePath(path);

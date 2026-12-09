@@ -78,11 +78,15 @@ export async function POST(request: Request) {
         name: string;
         email: string;
         phone: string;
+        phone_digits: string;
+        auth_provider: string;
+        whatsapp_opt_in: boolean;
         photo_url: string;
         default_address_line: string;
         default_city: string;
         default_state: string;
         default_pincode: string;
+        default_address_meta_json: Record<string, unknown>;
       }>(
         `UPDATE portal_customers
          SET password_hash = $1,
@@ -90,8 +94,9 @@ export async function POST(request: Request) {
              last_login_at = NOW(),
              updated_at = NOW()
          WHERE LOWER(email) = $2
-         RETURNING id, firebase_uid, name, email, phone, photo_url,
-                   default_address_line, default_city, default_state, default_pincode`,
+         RETURNING id, firebase_uid, name, email, phone, phone_digits, auth_provider,
+                   whatsapp_opt_in, photo_url, default_address_line, default_city,
+                   default_state, default_pincode, default_address_meta_json`,
         [nextHash, email],
       );
 
@@ -114,11 +119,15 @@ export async function POST(request: Request) {
       name: r.name,
       email: r.email,
       phone: r.phone,
+      phoneDigits: r.phone_digits,
+      authProvider: r.auth_provider,
+      whatsappOptIn: Boolean(r.whatsapp_opt_in),
       photoUrl: r.photo_url,
       defaultAddressLine: r.default_address_line,
       defaultCity: r.default_city,
       defaultState: r.default_state,
       defaultPincode: r.default_pincode,
+      defaultAddressMeta: r.default_address_meta_json ?? {},
     };
 
     const response = NextResponse.json({ customer });

@@ -63,21 +63,21 @@ export function ContactForm() {
   }
 
   return (
-    <div className="rounded-3xl border border-[#e8e8ed] bg-white p-7 shadow-xs sm:p-10">
-      <h2 className="text-2xl font-semibold tracking-tight text-[#1d1d1f]">
+    <div className="rounded-3xl border border-[#eae5d9] bg-white p-7 sm:p-10">
+      <h2 className="font-serif text-2xl font-semibold tracking-tight text-[#1e1b16]">
         {content.contactPage.form.heading}
       </h2>
-      <p className="mt-1 text-sm text-[#6e6e73]">{content.contactPage.form.subtitle}</p>
+      <p className="mt-1 text-sm text-[#6b655b]">{content.contactPage.form.subtitle}</p>
 
       {submitted ? (
-        <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+        <div className="mt-6 rounded-2xl border border-[#343d32]/25 bg-[#f1ecdf] p-5">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#15803d]" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#343d32]" aria-hidden="true" />
             <div>
-              <h3 className="text-sm font-semibold text-[#15803d]">
+              <h3 className="text-sm font-semibold text-[#343d32]">
                 {content.contactPage.form.successTitle}
               </h3>
-              <p className="mt-1 text-sm text-[#1d1d1f]">
+              <p className="mt-1 text-sm text-[#1e1b16]">
                 {content.contactPage.form.successMessage}
               </p>
             </div>
@@ -86,7 +86,6 @@ export function ContactForm() {
       ) : null}
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-        {/* Honeypot anti-spam field hidden from real users */}
         <div className="hidden" aria-hidden="true">
           <label htmlFor="enquiry-website">{content.contactPage.form.honeypotLabel}</label>
           <input
@@ -102,7 +101,7 @@ export function ContactForm() {
         <div>
           <label
             htmlFor="enquiry-name"
-            className="mb-1.5 block text-xs font-semibold text-[#1d1d1f]"
+            className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
           >
             {content.contactPage.form.nameLabel}
           </label>
@@ -113,14 +112,14 @@ export function ContactForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={content.contactPage.form.namePlaceholder}
-            className="h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
+            className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] placeholder:text-[#6b655b]/75 focus:border-[#a44a1d] focus:bg-white focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor="enquiry-phone"
-            className="mb-1.5 block text-xs font-semibold text-[#1d1d1f]"
+            className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
           >
             {content.contactPage.form.phoneLabel}
           </label>
@@ -131,14 +130,14 @@ export function ContactForm() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder={content.contactPage.form.phonePlaceholder}
-            className="h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
+            className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] placeholder:text-[#6b655b]/75 focus:border-[#a44a1d] focus:bg-white focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor="enquiry-product"
-            className="mb-1.5 block text-xs font-semibold text-[#1d1d1f]"
+            className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
           >
             {content.contactPage.form.productLabel}
           </label>
@@ -148,14 +147,14 @@ export function ContactForm() {
             value={productName}
             onChange={(e) => setProductName(e.target.value)}
             placeholder={content.contactPage.form.productPlaceholder}
-            className="h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] px-3.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
+            className="h-11 w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] px-3.5 text-sm text-[#1e1b16] placeholder:text-[#6b655b]/75 focus:border-[#a44a1d] focus:bg-white focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor="enquiry-message"
-            className="mb-1.5 block text-xs font-semibold text-[#1d1d1f]"
+            className="mb-1.5 block text-xs font-semibold text-[#1e1b16]"
           >
             {content.contactPage.form.messageLabel}
           </label>
@@ -166,16 +165,16 @@ export function ContactForm() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={content.contactPage.form.messagePlaceholder}
-            className="w-full rounded-xl border border-[#d2d2d7] bg-[#fbfbfd] p-3.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#1d1d1f] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#eae5d9] bg-[#f7f4ec] p-3.5 text-sm text-[#1e1b16] placeholder:text-[#6b655b]/75 focus:border-[#a44a1d] focus:bg-white focus:outline-none"
           />
         </div>
 
-        {errorMessage ? <p className="text-xs font-semibold text-red-600">{errorMessage}</p> : null}
+        {errorMessage ? <p className="text-xs font-semibold text-red-700">{errorMessage}</p> : null}
 
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1d1d1f] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#333336]"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1e1b16] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#a44a1d] disabled:opacity-50"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
           <span>

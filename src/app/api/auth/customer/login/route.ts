@@ -1,11 +1,18 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { isSecureRequest, setCustomerSessionCookie, type PortalCustomer } from '@/lib/auth';
+import {
+  isSecureRequest,
+  setCustomerSessionCookie,
+  type CustomerAddressMeta,
+  type PortalCustomer,
+} from '@/lib/auth';
 import { sha256Hex, verifyPassword } from '@/lib/crypto';
+import { normalizeIndianPhoneDigits, recordCustomerActivity } from '@/lib/customer-activity';
 import { dbQuery } from '@/lib/db';
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address.'),
+  email: z.string().trim().min(3).max(160).optional(),
+  identifier: z.string().trim().min(3).max(160).optional(),
   password: z.string().min(1, 'Please enter your password.'),
 });
 
@@ -35,20 +42,25 @@ export async function POST(request: Request) {
 
     const body: unknown = await request.json();
     const parsed = loginSchema.safeParse(body);
-    if (!parsed.success) {
+    const identifier = (parsed.data?.identifier || parsed.data?.email || '').trim();
+    if (!parsed.success || !identifier) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || 'Valid email and password are required.' },
+        { error: 'Valid email or mobile number and password are required.' },
         { status: 400 },
       );
     }
 
-    const normalizedEmail = parsed.data.email.toLowerCase();
+    const normalizedEmail = identifier.includes('@') ? identifier.toLowerCase() : '';
+    const phoneDigits = identifier.includes('@') ? '' : normalizeIndianPhoneDigits(identifier);
+
     const res = await dbQuery<{
       id: number;
       firebase_uid: string;
       name: string;
       email: string;
       phone: string;
+      phone_digits: string;
+      whatsapp_opt_in: boolean;
       photo_url: string;
       password_hash: string;
       auth_provider: string;
@@ -56,27 +68,34 @@ export async function POST(request: Request) {
       default_city: string;
       default_state: string;
       default_pincode: string;
+      default_address_meta_json: CustomerAddressMeta;
     }>(
-      `SELECT id, firebase_uid, name, email, phone, photo_url, password_hash, auth_provider,
-              default_address_line, default_city, default_state, default_pincode
+      `SELECT id, firebase_uid, name, email, phone, phone_digits, whatsapp_opt_in,
+              photo_url, password_hash, auth_provider, default_address_line,
+              default_city, default_state, default_pincode, default_address_meta_json
        FROM portal_customers
-       WHERE LOWER(email) = $1
+       WHERE ($1 <> '' AND LOWER(email) = $1) OR ($2 <> '' AND phone_digits = $2)
        LIMIT 1`,
-      [normalizedEmail],
+      [normalizedEmail, phoneDigits],
     );
 
     const row = res.rows[0];
     if (!row) {
-      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 });
     }
     if (!row.password_hash) {
       return NextResponse.json(
-        { error: 'This account uses Google Sign-In. Please click Continue with Google.' },
+        {
+          error:
+            row.auth_provider === 'phone'
+              ? 'This account signs in via Mobile OTP. Click Send OTP instead.'
+              : 'This account uses Google Sign-In. Please click Continue with Google.',
+        },
         { status: 401 },
       );
     }
     if (!verifyPassword(parsed.data.password, row.password_hash)) {
-      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 });
     }
 
     await dbQuery(
@@ -90,12 +109,23 @@ export async function POST(request: Request) {
       name: row.name,
       email: row.email,
       phone: row.phone,
+      phoneDigits: row.phone_digits,
+      authProvider: row.auth_provider,
+      whatsappOptIn: Boolean(row.whatsapp_opt_in),
       photoUrl: row.photo_url,
       defaultAddressLine: row.default_address_line,
       defaultCity: row.default_city,
       defaultState: row.default_state,
       defaultPincode: row.default_pincode,
+      defaultAddressMeta: row.default_address_meta_json ?? {},
     };
+
+    await recordCustomerActivity({
+      customerId: customer.id,
+      eventType: 'login',
+      meta: { provider: 'password' },
+      request,
+    });
 
     const response = NextResponse.json({ customer });
     setCustomerSessionCookie(

@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { trackCustomerEvent } from '@/lib/track-activity';
 
 export interface CartItem {
   id: string;
@@ -132,6 +133,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       : [...current, { ...item, quantity: safeQty }];
     writeCart(next);
     setDrawerOpen(true);
+    trackCustomerEvent({
+      eventType: 'add_to_cart',
+      productSlug: item.slug,
+      categorySlug: item.categorySlug,
+    });
   }, []);
 
   const updateQuantity = useCallback((slug: string, quantity: number) => {

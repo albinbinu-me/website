@@ -1,6 +1,7 @@
+import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import type { NextResponse } from 'next/server';
-import { decryptSessionPayload, encryptSessionPayload } from '@/lib/crypto';
+import { decryptSessionPayload, encryptSessionPayload, sha256Hex } from '@/lib/crypto';
 import { dbQuery } from '@/lib/db';
 
 export type PortalRole = 'admin' | 'editor';
@@ -12,23 +13,46 @@ export interface PortalUser {
   role: PortalRole;
 }
 
+export interface CustomerAddressMeta {
+  addressType?: 'Home' | 'Work' | 'Other';
+  recipientName?: string;
+  recipientPhone?: string;
+  alternatePhone?: string;
+  houseNo?: string;
+  building?: string;
+  floor?: string;
+  street?: string;
+  area?: string;
+  landmark?: string;
+  district?: string;
+  liftAvailable?: string;
+  vehicleAccess?: string;
+  preferredTime?: string;
+  deliveryInstructions?: string;
+}
+
 export interface PortalCustomer {
   id: number;
   firebaseUid: string;
   name: string;
   email: string;
   phone: string;
+  phoneDigits: string;
+  authProvider: string;
+  whatsappOptIn: boolean;
   photoUrl: string;
   defaultAddressLine: string;
   defaultCity: string;
   defaultState: string;
   defaultPincode: string;
+  defaultAddressMeta: CustomerAddressMeta;
 }
 
 interface SessionPayload {
   userId: number;
   email: string;
   role: PortalRole;
+  sessionId: string;
   exp: number;
 }
 
@@ -41,7 +65,8 @@ interface CustomerSessionPayload {
 
 export const SESSION_COOKIE_NAME = 'mod_admin_session';
 export const CUSTOMER_SESSION_COOKIE_NAME = 'mod_customer_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const ADMIN_IDLE_TIMEOUT_SECONDS = 10 * 60; // Strict 10-minute inactivity auto-logout
+const ADMIN_SESSION_MAX_SECONDS = 60 * 60 * 12; // 12h absolute cap
 const CUSTOMER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 function getAuthSecret(): string {
@@ -55,14 +80,30 @@ function getAuthSecret(): string {
   return 'mall-of-decor-dev-session-secret-change-me';
 }
 
-export function createSessionToken(user: PortalUser): string {
+export function createSessionToken(user: PortalUser, sessionId: string): string {
   const payload: SessionPayload = {
     userId: user.id,
     email: user.email,
     role: user.role,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+    sessionId,
+    exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_MAX_SECONDS,
   };
   return encryptSessionPayload(payload, getAuthSecret());
+}
+
+export async function createAdminSessionRecord(
+  user: PortalUser,
+  ip: string,
+  userAgent: string,
+): Promise<string> {
+  const sessionId = crypto.randomBytes(24).toString('hex');
+  const expiresAt = new Date(Date.now() + ADMIN_SESSION_MAX_SECONDS * 1000).toISOString();
+  await dbQuery(
+    `INSERT INTO portal_admin_sessions (session_id, user_id, ip_hash, user_agent, expires_at)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [sessionId, user.id, sha256Hex(ip || 'local'), userAgent.slice(0, 240), expiresAt],
+  );
+  return sessionId;
 }
 
 export function isSecureRequest(request: Request): boolean {
@@ -80,15 +121,16 @@ export function isSecureRequest(request: Request): boolean {
 export function setSessionCookie(
   response: NextResponse,
   user: PortalUser,
+  sessionId: string,
   secure = process.env.NODE_ENV === 'production',
 ): void {
-  const token = createSessionToken(user);
+  const token = createSessionToken(user, sessionId);
   response.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'strict',
     secure,
     path: '/',
-    maxAge: SESSION_TTL_SECONDS,
+    maxAge: ADMIN_SESSION_MAX_SECONDS,
   });
 }
 
@@ -98,24 +140,34 @@ export function clearSessionCookie(
 ): void {
   response.cookies.set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'strict',
     secure,
     path: '/',
     maxAge: 0,
   });
 }
 
-export async function getSessionUser(): Promise<PortalUser | null> {
+export interface AdminSessionStatus {
+  user: PortalUser | null;
+  sessionId: string | null;
+  idleRemainingSeconds: number;
+  timedOut: boolean;
+}
+
+export async function getAdminSessionStatus(options?: {
+  touchActivity?: boolean;
+}): Promise<AdminSessionStatus> {
+  const touchActivity = options?.touchActivity ?? true;
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!token) {
-      return null;
+      return { user: null, sessionId: null, idleRemainingSeconds: 0, timedOut: false };
     }
 
     const decoded = decryptSessionPayload<SessionPayload>(token, getAuthSecret());
-    if (!decoded || decoded.exp < Math.floor(Date.now() / 1000)) {
-      return null;
+    if (!decoded || !decoded.sessionId || decoded.exp < Math.floor(Date.now() / 1000)) {
+      return { user: null, sessionId: null, idleRemainingSeconds: 0, timedOut: false };
     }
 
     const res = await dbQuery<{
@@ -123,18 +175,95 @@ export async function getSessionUser(): Promise<PortalUser | null> {
       name: string;
       email: string;
       role: PortalRole;
-    }>('SELECT id, name, email, role FROM portal_users WHERE id = $1 LIMIT 1', [decoded.userId]);
+      last_active_at: string;
+      expires_at: string;
+      revoked_at: string | null;
+    }>(
+      `SELECT u.id, u.name, u.email, u.role,
+              s.last_active_at::text, s.expires_at::text, s.revoked_at::text
+       FROM portal_admin_sessions s
+       INNER JOIN portal_users u ON u.id = s.user_id
+       WHERE s.session_id = $1 AND s.user_id = $2
+       LIMIT 1`,
+      [decoded.sessionId, decoded.userId],
+    );
 
-    return res.rows[0] ?? null;
+    const row = res.rows[0];
+    if (!row || row.revoked_at || new Date(row.expires_at).getTime() <= Date.now()) {
+      return { user: null, sessionId: null, idleRemainingSeconds: 0, timedOut: false };
+    }
+
+    const lastActiveMs = new Date(row.last_active_at).getTime();
+    const elapsedSeconds = Math.max(0, Math.floor((Date.now() - lastActiveMs) / 1000));
+    if (elapsedSeconds >= ADMIN_IDLE_TIMEOUT_SECONDS) {
+      await dbQuery('UPDATE portal_admin_sessions SET revoked_at = NOW() WHERE session_id = $1', [
+        decoded.sessionId,
+      ]);
+      return { user: null, sessionId: null, idleRemainingSeconds: 0, timedOut: true };
+    }
+
+    if (touchActivity) {
+      await dbQuery(
+        'UPDATE portal_admin_sessions SET last_active_at = NOW() WHERE session_id = $1',
+        [decoded.sessionId],
+      );
+    }
+
+    return {
+      user: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        role: row.role,
+      },
+      sessionId: decoded.sessionId,
+      idleRemainingSeconds: touchActivity
+        ? ADMIN_IDLE_TIMEOUT_SECONDS
+        : Math.max(0, ADMIN_IDLE_TIMEOUT_SECONDS - elapsedSeconds),
+      timedOut: false,
+    };
   } catch {
-    return null;
+    return { user: null, sessionId: null, idleRemainingSeconds: 0, timedOut: false };
   }
+}
+
+export async function getSessionUser(options?: {
+  touchActivity?: boolean;
+}): Promise<PortalUser | null> {
+  const status = await getAdminSessionStatus(options);
+  return status.user;
+}
+
+export async function revokeCurrentAdminSession(): Promise<void> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!token) {
+      return;
+    }
+    const decoded = decryptSessionPayload<SessionPayload>(token, getAuthSecret());
+    if (decoded?.sessionId) {
+      await dbQuery('UPDATE portal_admin_sessions SET revoked_at = NOW() WHERE session_id = $1', [
+        decoded.sessionId,
+      ]);
+    }
+  } catch {
+    // Ignore revoke error cleanly
+  }
+}
+
+export async function revokeAllAdminSessionsForUser(userId: number): Promise<void> {
+  await dbQuery(
+    'UPDATE portal_admin_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+    [userId],
+  );
 }
 
 export async function requirePortalRole(
   allowedRoles: PortalRole[] = ['admin', 'editor'],
+  options?: { touchActivity?: boolean },
 ): Promise<PortalUser | null> {
-  const user = await getSessionUser();
+  const user = await getSessionUser(options);
   if (!user || !allowedRoles.includes(user.role)) {
     return null;
   }
@@ -202,14 +331,19 @@ export async function getCustomerSession(): Promise<PortalCustomer | null> {
       name: string;
       email: string;
       phone: string;
+      phone_digits: string;
+      auth_provider: string;
+      whatsapp_opt_in: boolean;
       photo_url: string;
       default_address_line: string;
       default_city: string;
       default_state: string;
       default_pincode: string;
+      default_address_meta_json: CustomerAddressMeta;
     }>(
-      `SELECT id, firebase_uid, name, email, phone, photo_url,
-              default_address_line, default_city, default_state, default_pincode
+      `SELECT id, firebase_uid, name, email, phone, phone_digits, auth_provider,
+              whatsapp_opt_in, photo_url, default_address_line, default_city,
+              default_state, default_pincode, default_address_meta_json
        FROM portal_customers
        WHERE id = $1
        LIMIT 1`,
@@ -227,11 +361,15 @@ export async function getCustomerSession(): Promise<PortalCustomer | null> {
       name: row.name,
       email: row.email,
       phone: row.phone,
+      phoneDigits: row.phone_digits,
+      authProvider: row.auth_provider,
+      whatsappOptIn: Boolean(row.whatsapp_opt_in),
       photoUrl: row.photo_url,
       defaultAddressLine: row.default_address_line,
       defaultCity: row.default_city,
       defaultState: row.default_state,
       defaultPincode: row.default_pincode,
+      defaultAddressMeta: row.default_address_meta_json ?? {},
     };
   } catch {
     return null;

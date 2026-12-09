@@ -508,11 +508,23 @@ export function AdminUsersTab({
   );
 }
 
-export function AdminSecurityTab() {
+const SIGN_OUT_ALL_LABEL = 'Sign Out All Devices & Sessions';
+const SIGN_OUT_ALL_CONFIRM = 'Revoke all active admin sessions across every browser and device?';
+const SIGN_OUT_ALL_HINT =
+  'Banking inactivity protection automatically ends sessions after 10 minutes of idle time.';
+
+export function AdminSecurityTab({
+  activeSessionsCount,
+  onSignedOutAll,
+}: {
+  activeSessionsCount?: number;
+  onSignedOutAll?: () => void;
+}) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [isError, setIsError] = useState(false);
+  const [revokingAll, setRevokingAll] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -534,58 +546,96 @@ export function AdminSecurityTab() {
     setMessage(content.adminPortal.security.passwordUpdatedMsg);
   }
 
+  async function handleRevokeAllSessions() {
+    if (!window.confirm(SIGN_OUT_ALL_CONFIRM)) {
+      return;
+    }
+    setRevokingAll(true);
+    try {
+      const res = await fetch('/api/admin/security', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'revoke_all_sessions' }),
+      });
+      if (res.ok) {
+        onSignedOutAll?.();
+      }
+    } finally {
+      setRevokingAll(false);
+    }
+  }
+
+  const sessionsSummary =
+    typeof activeSessionsCount === 'number'
+      ? `Active sessions: ${activeSessionsCount} · ${SIGN_OUT_ALL_HINT}`
+      : SIGN_OUT_ALL_HINT;
+
   return (
-    <div className="max-w-xl space-y-5 rounded-3xl border border-[#e8e8ed] bg-white p-6">
-      <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#15803d]" aria-hidden="true" />
-        <div>
-          <h2 className="text-lg font-semibold text-[#1d1d1f]">
-            {content.adminPortal.security.heading}
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#6e6e73]">
-            {content.adminPortal.security.description}
-          </p>
+    <div className="max-w-xl space-y-6">
+      <div className="space-y-5 rounded-3xl border border-[#eae5d9] bg-white p-6">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#343d32]" aria-hidden="true" />
+          <div>
+            <h2 className="text-lg font-semibold text-[#1e1b16]">
+              {content.adminPortal.security.heading}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#6b655b]">
+              {content.adminPortal.security.description}
+            </p>
+          </div>
         </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3 border-t border-[#eae5d9] pt-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#1e1b16]">
+              {content.adminPortal.security.currentPasswordLabel}
+            </label>
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="h-10 w-full rounded-xl border border-[#eae5d9] px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#1e1b16]">
+              {content.adminPortal.security.newPasswordLabel}
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="h-10 w-full rounded-xl border border-[#eae5d9] px-3 text-sm"
+            />
+          </div>
+          {message ? (
+            <p className={`text-xs font-medium ${isError ? 'text-red-600' : 'text-[#343d32]'}`}>
+              {message}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            className="h-10 rounded-full bg-[#1e1b16] px-6 text-xs font-semibold text-white hover:bg-[#a44a1d]"
+          >
+            {content.adminPortal.security.updatePasswordLabel}
+          </button>
+        </form>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 border-t border-[#f0f0f3] pt-4">
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1d1d1f]">
-            {content.adminPortal.security.currentPasswordLabel}
-          </label>
-          <input
-            type="password"
-            required
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[#d2d2d7] px-3 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-[#1d1d1f]">
-            {content.adminPortal.security.newPasswordLabel}
-          </label>
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[#d2d2d7] px-3 text-sm"
-          />
-        </div>
-        {message ? (
-          <p className={`text-xs font-medium ${isError ? 'text-red-600' : 'text-[#15803d]'}`}>
-            {message}
-          </p>
-        ) : null}
+      <div className="space-y-3 rounded-3xl border border-[#eae5d9] bg-white p-6">
+        <p className="text-xs leading-relaxed text-[#6b655b]">{sessionsSummary}</p>
         <button
-          type="submit"
-          className="h-10 rounded-full bg-[#1d1d1f] px-6 text-xs font-semibold text-white"
+          type="button"
+          disabled={revokingAll}
+          onClick={() => void handleRevokeAllSessions()}
+          className="inline-flex h-10 items-center justify-center rounded-full border border-red-200 bg-red-50 px-5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50"
         >
-          {content.adminPortal.security.updatePasswordLabel}
+          {SIGN_OUT_ALL_LABEL}
         </button>
-      </form>
+      </div>
     </div>
   );
 }

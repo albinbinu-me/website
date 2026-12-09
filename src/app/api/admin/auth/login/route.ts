@@ -1,34 +1,56 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { isSecureRequest, setSessionCookie } from '@/lib/auth';
+import { createAdminSessionRecord, isSecureRequest, setSessionCookie } from '@/lib/auth';
 import { sha256Hex, verifyPassword } from '@/lib/crypto';
 import { dbQuery } from '@/lib/db';
+import { getClientIp, getRequestHost, getRequestLocation, logSecurityEvent } from '@/lib/security';
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1),
 });
 
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const loginAttempts = new Map<string, { count: number; lockedUntil: number; resetAt: number }>();
 
-function isRateLimited(ipHash: string): boolean {
+function checkAndTrackRateLimit(key: string): { limited: boolean; waitSeconds: number } {
   const now = Date.now();
-  const entry = loginAttempts.get(ipHash);
+  const entry = loginAttempts.get(key);
+  if (entry && entry.lockedUntil > now) {
+    return {
+      limited: true,
+      waitSeconds: Math.max(1, Math.ceil((entry.lockedUntil - now) / 1000)),
+    };
+  }
   if (!entry || entry.resetAt < now) {
-    loginAttempts.set(ipHash, { count: 1, resetAt: now + 60_000 });
-    return false;
+    loginAttempts.set(key, { count: 1, lockedUntil: 0, resetAt: now + 5 * 60_000 });
+    return { limited: false, waitSeconds: 0 };
   }
   entry.count += 1;
-  return entry.count > 10;
+  if (entry.count > 5) {
+    entry.lockedUntil = now + 5 * 60_000;
+    return { limited: true, waitSeconds: 300 };
+  }
+  return { limited: false, waitSeconds: 0 };
+}
+
+function resetRateLimit(key: string) {
+  loginAttempts.delete(key);
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request.headers);
+  const ipHash = sha256Hex(ip);
+  const host = getRequestHost(request.headers);
+  const userAgent = request.headers.get('user-agent') ?? '';
+  const location = getRequestLocation(request.headers);
+
   try {
-    const forwarded = request.headers.get('x-forwarded-for') ?? 'local';
-    const ipHash = sha256Hex(forwarded.split(',')[0]?.trim() || 'local');
-    if (isRateLimited(ipHash)) {
+    const rate = checkAndTrackRateLimit(ipHash);
+    if (rate.limited) {
       return NextResponse.json(
-        { error: 'Too many login attempts. Please wait a minute.' },
+        {
+          error: `Too many failed login attempts. Locked for ${Math.ceil(rate.waitSeconds / 60)} minute(s).`,
+        },
         { status: 429 },
       );
     }
@@ -56,8 +78,20 @@ export async function POST(request: Request) {
 
     const userRow = res.rows[0];
     if (!userRow || !verifyPassword(parsed.data.password, userRow.password_hash)) {
+      void logSecurityEvent({
+        ip,
+        host,
+        method: 'POST',
+        path: '/api/admin/auth/login',
+        eventType: 'admin_access',
+        statusCode: 401,
+        userAgent,
+        location,
+      });
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
+
+    resetRateLimit(ipHash);
 
     const portalUser = {
       id: userRow.id,
@@ -66,8 +100,29 @@ export async function POST(request: Request) {
       role: userRow.role,
     };
 
-    const response = NextResponse.json({ user: portalUser }, { status: 200 });
-    setSessionCookie(response, portalUser, isSecureRequest(request));
+    const sessionId = await createAdminSessionRecord(portalUser, ip, userAgent);
+
+    void logSecurityEvent({
+      ip,
+      host,
+      method: 'POST',
+      path: '/api/admin/auth/login',
+      eventType: 'admin_access',
+      statusCode: 200,
+      userAgent,
+      location,
+    });
+
+    const response = NextResponse.json(
+      { user: portalUser, idleTimeoutSeconds: 600 },
+      {
+        status: 200,
+        headers: {
+          'Cache-Control': 'private, no-store',
+        },
+      },
+    );
+    setSessionCookie(response, portalUser, sessionId, isSecureRequest(request));
     return response;
   } catch (error) {
     console.error('Admin login error:', error);

@@ -1,10 +1,23 @@
-export type PortalRole = 'admin' | 'editor';
+export type PortalTab =
+  | 'overview'
+  | 'orders'
+  | 'customers'
+  | 'reviews'
+  | 'products'
+  | 'categories'
+  | 'brands'
+  | 'offers'
+  | 'showroom'
+  | 'enquiries'
+  | 'visitors'
+  | 'users'
+  | 'security';
 
 export interface PortalUserDto {
   id: number;
   name: string;
   email: string;
-  role: PortalRole;
+  role: 'admin' | 'editor';
   created_at?: string;
 }
 
@@ -13,7 +26,7 @@ export interface ProductRowDto {
   name: string;
   slug: string;
   category_slug: string;
-  sub_category?: string;
+  sub_category: string;
   brand_name: string;
   images_json: Array<{ url: string; alt: string }>;
   short_description: string;
@@ -23,7 +36,7 @@ export interface ProductRowDto {
   mrp: number | null;
   featured: boolean;
   status: 'available' | 'sold_out';
-  stock_qty?: number;
+  stock_qty: number;
 }
 
 export interface CategoryRowDto {
@@ -73,8 +86,8 @@ export interface EnquiryRowDto {
   id: number;
   name: string;
   phone: string;
-  message: string;
   product_name: string;
+  message: string;
   status: 'new' | 'contacted' | 'closed';
   created_at: string;
 }
@@ -91,7 +104,7 @@ export interface HeroSlideDto {
   desktopImage: string;
   mobileImage: string;
   imageAlt: string;
-  isPlaceholder?: boolean;
+  isPlaceholder: boolean;
 }
 
 export interface VisitorLogDto {
@@ -100,7 +113,7 @@ export interface VisitorLogDto {
   host: string;
   method: string;
   path: string;
-  event_type: string;
+  event_type: 'visit' | 'admin_access' | 'enquiry' | 'blocked_ip' | string;
   status_code: number;
   user_agent: string;
   location: string;
@@ -117,7 +130,6 @@ export interface BlockedIpDto {
 }
 
 export interface OrderItemDto {
-  order_id?: number;
   product_slug: string;
   product_name: string;
   unit_price_inr: number;
@@ -147,8 +159,66 @@ export interface OrderRowDto {
   items: OrderItemDto[];
 }
 
+export interface CustomerRecommendationInsightDto {
+  slug: string;
+  name: string;
+  reason: string;
+}
+
+export interface CustomerAdminDto {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  auth_provider: string;
+  whatsapp_opt_in: boolean;
+  default_city: string;
+  last_login_at: string;
+  created_at: string;
+  orders_count: number;
+  reviews_count: number;
+  recent_searches: string[];
+  recommended_products: CustomerRecommendationInsightDto[];
+}
+
+export interface CustomerActivityDto {
+  id: number;
+  customer_id: number | null;
+  customer_name: string | null;
+  customer_email: string | null;
+  customer_phone: string | null;
+  anon_session_id: string;
+  event_type: string;
+  product_slug: string;
+  category_slug: string;
+  search_query: string;
+  meta_json: Record<string, unknown>;
+  ip: string;
+  created_at: string;
+}
+
+export interface ProductReviewDto {
+  id: number;
+  product_slug: string;
+  customer_id: number;
+  customer_name: string;
+  rating: number;
+  title: string;
+  comment: string;
+  verified_purchase: boolean;
+  status: 'published' | 'hidden';
+  created_at: string;
+}
+
+export interface TopSearchDto {
+  search_query: string;
+  search_count: number;
+}
+
 export interface SecurityMetaDto {
   currentIp: string;
+  idleTimeoutSeconds?: number;
+  activeSessionsCount?: number;
 }
 
 export interface OverviewPayload {
@@ -160,6 +230,10 @@ export interface OverviewPayload {
   showroom: ShowroomRowDto | null;
   enquiries: EnquiryRowDto[];
   orders?: OrderRowDto[];
+  customers?: CustomerAdminDto[];
+  customerActivities?: CustomerActivityDto[];
+  reviews?: ProductReviewDto[];
+  topSearches?: TopSearchDto[];
   siteSettings: {
     hero_slides_json: HeroSlideDto[];
     featured_title: string;

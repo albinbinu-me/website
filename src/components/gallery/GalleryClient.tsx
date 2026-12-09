@@ -22,8 +22,8 @@ export function GalleryClient() {
           onClick={() => setSelectedCategory('')}
           className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
             selectedCategory === ''
-              ? 'bg-[#1d1d1f] text-white'
-              : 'border border-[#d2d2d7] bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]'
+              ? 'bg-[#1e1b16] text-white'
+              : 'border border-[#eae5d9] bg-white text-[#1e1b16] hover:bg-[#efe9db]'
           }`}
         >
           {content.galleryPage.allFilterLabel}
@@ -37,8 +37,8 @@ export function GalleryClient() {
               onClick={() => setSelectedCategory(category)}
               className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[#1d1d1f] text-white'
-                  : 'border border-[#d2d2d7] bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]'
+                  ? 'bg-[#1e1b16] text-white'
+                  : 'border border-[#eae5d9] bg-white text-[#1e1b16] hover:bg-[#efe9db]'
               }`}
             >
               {category}
@@ -53,9 +53,9 @@ export function GalleryClient() {
             key={item.id}
             type="button"
             onClick={() => setActivePhoto(item)}
-            className="group overflow-hidden rounded-3xl border border-[#e8e8ed] bg-[#f5f5f7] text-left transition-all hover:-translate-y-0.5 hover:shadow-md"
+            className="group overflow-hidden rounded-3xl border border-[#eae5d9] bg-white text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
           >
-            <div className="relative aspect-[4/3] overflow-hidden bg-white">
+            <div className="relative aspect-[4/3] overflow-hidden bg-[#f1ecdf]">
               <Image
                 src={item.image}
                 alt={item.imageAlt}
@@ -64,9 +64,11 @@ export function GalleryClient() {
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
-            <div className="p-4">
-              <p className="text-xs font-medium text-[#9a7b16]">{item.category}</p>
-              <h2 className="mt-1 text-base font-semibold text-[#1d1d1f]">{item.title}</h2>
+            <div className="p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#a44a1d]">
+                {item.category}
+              </p>
+              <h2 className="mt-1 font-serif text-lg font-semibold text-[#1e1b16]">{item.title}</h2>
             </div>
           </button>
         ))}
@@ -78,21 +80,21 @@ export function GalleryClient() {
           aria-modal="true"
           aria-label={activePhoto.title}
           onClick={() => setActivePhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1e1b16]/80 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl"
+            className="relative w-full max-w-3xl overflow-hidden rounded-3xl bg-[#f7f4ec] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setActivePhoto(null)}
               aria-label={content.galleryPage.closeLightboxLabel}
-              className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#1d1d1f] shadow-sm hover:bg-white"
+              className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#1e1b16] shadow-sm hover:bg-[#efe9db]"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
-            <div className="relative aspect-[4/3] w-full bg-[#f5f5f7]">
+            <div className="relative aspect-[4/3] w-full bg-[#f1ecdf]">
               <Image
                 src={activePhoto.image}
                 alt={activePhoto.imageAlt}
@@ -100,9 +102,13 @@ export function GalleryClient() {
                 className="object-contain"
               />
             </div>
-            <div className="p-5">
-              <p className="text-xs font-medium text-[#9a7b16]">{activePhoto.category}</p>
-              <h3 className="mt-1 text-lg font-semibold text-[#1d1d1f]">{activePhoto.title}</h3>
+            <div className="bg-white p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#a44a1d]">
+                {activePhoto.category}
+              </p>
+              <h3 className="mt-1 font-serif text-xl font-semibold text-[#1e1b16]">
+                {activePhoto.title}
+              </h3>
             </div>
           </div>
         </div>

@@ -3,8 +3,10 @@ import Razorpay from 'razorpay';
 import { z } from 'zod';
 import { content } from '@/content/site';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
+import { invalidateAdminCache } from '@/lib/admin-cache';
 import { getCustomerSession } from '@/lib/auth';
 import { calculateShippingInr, isQuoteOnlyCategory, isShowroomPickupOrder } from '@/lib/commerce';
+import { recordCustomerActivity } from '@/lib/customer-activity';
 import { dbQuery, dbTransaction } from '@/lib/db';
 import { generateOrderNumber, generateOrderToken, sendOrderEmailNotification } from '@/lib/orders';
 
@@ -37,6 +39,26 @@ const createOrderSchema = z.object({
   state: z.string().trim().max(100).optional().default('Kerala'),
   pincode: z.string().trim().max(12).optional().default(''),
   notes: z.string().trim().max(400).optional().default(''),
+  saveAddress: z.boolean().optional().default(true),
+  addressMeta: z
+    .object({
+      addressType: z.enum(['Home', 'Work', 'Other']).optional(),
+      recipientName: z.string().trim().max(80).optional(),
+      recipientPhone: z.string().trim().max(20).optional(),
+      alternatePhone: z.string().trim().max(20).optional(),
+      houseNo: z.string().trim().max(80).optional(),
+      building: z.string().trim().max(120).optional(),
+      floor: z.string().trim().max(60).optional(),
+      street: z.string().trim().max(160).optional(),
+      area: z.string().trim().max(120).optional(),
+      landmark: z.string().trim().max(120).optional(),
+      district: z.string().trim().max(80).optional(),
+      liftAvailable: z.string().trim().max(30).optional(),
+      vehicleAccess: z.string().trim().max(60).optional(),
+      preferredTime: z.string().trim().max(60).optional(),
+      deliveryInstructions: z.string().trim().max(300).optional(),
+    })
+    .optional(),
   deliveryMethod: z.enum(['showroom_pickup', 'kozhikode_local', 'india_courier']),
   paymentMethod: z.enum(['razorpay', 'showroom_pickup']),
   items: z
@@ -78,7 +100,7 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
-    const verifiedEmail = customer.email;
+    const verifiedEmail = customer.email || (input.customerEmail ?? '').trim().toLowerCase();
     const effectiveDeliveryMethod =
       input.paymentMethod === 'showroom_pickup' ? 'showroom_pickup' : input.deliveryMethod;
     const isShowroomPickup = isShowroomPickupOrder(effectiveDeliveryMethod, input.paymentMethod);
@@ -87,6 +109,13 @@ export async function POST(request: Request) {
     if (digitsOnly.length < 10) {
       return NextResponse.json(
         { error: content.checkoutPage.validationPhoneInvalid },
+        { status: 400 },
+      );
+    }
+
+    if (isShowroomPickup && (!verifiedEmail || !verifiedEmail.includes('@'))) {
+      return NextResponse.json(
+        { error: content.checkoutPage.validationEmailRequiredForPickup },
         { status: 400 },
       );
     }
@@ -298,19 +327,27 @@ export async function POST(request: Request) {
         `UPDATE portal_customers
          SET name = $1,
              phone = $2,
-             default_address_line = CASE WHEN $3 <> '' THEN $3 ELSE default_address_line END,
-             default_city = CASE WHEN $4 <> '' THEN $4 ELSE default_city END,
-             default_state = CASE WHEN $5 <> '' THEN $5 ELSE default_state END,
-             default_pincode = CASE WHEN $6 <> '' THEN $6 ELSE default_pincode END,
+             phone_digits = CASE WHEN $3 <> '' THEN $3 ELSE phone_digits END,
+             email = CASE WHEN email = '' AND $4 <> '' THEN $4 ELSE email END,
+             default_address_line = CASE WHEN $5 <> '' THEN $5 ELSE default_address_line END,
+             default_city = CASE WHEN $6 <> '' THEN $6 ELSE default_city END,
+             default_state = CASE WHEN $7 <> '' THEN $7 ELSE default_state END,
+             default_pincode = CASE WHEN $8 <> '' THEN $8 ELSE default_pincode END,
+             default_address_meta_json = CASE WHEN $9::text <> '{}' THEN $9::jsonb ELSE default_address_meta_json END,
              updated_at = NOW()
-         WHERE id = $7`,
+         WHERE id = $10`,
         [
           input.customerName,
           input.customerPhone,
-          isShowroomPickup ? '' : input.addressLine,
-          isShowroomPickup ? '' : input.city,
-          isShowroomPickup ? '' : input.state || 'Kerala',
-          isShowroomPickup ? '' : input.pincode,
+          digitsOnly.slice(-10),
+          verifiedEmail,
+          !isShowroomPickup && input.saveAddress ? input.addressLine : '',
+          !isShowroomPickup && input.saveAddress ? input.city : '',
+          !isShowroomPickup && input.saveAddress ? input.state || 'Kerala' : '',
+          !isShowroomPickup && input.saveAddress ? input.pincode : '',
+          !isShowroomPickup && input.saveAddress && input.addressMeta
+            ? JSON.stringify(input.addressMeta)
+            : '{}',
           customer.id,
         ],
       );
@@ -353,6 +390,21 @@ export async function POST(request: Request) {
     if (created.soldOutTriggered) {
       revalidateStorefrontPaths(['/', '/products']);
     }
+
+    await recordCustomerActivity({
+      customerId: customer.id,
+      eventType: 'order_placed',
+      productSlug: created.lineItems[0]?.slug ?? '',
+      meta: {
+        orderNumber,
+        totalInr: created.totalInr,
+        paymentMethod: input.paymentMethod,
+        deliveryMethod: effectiveDeliveryMethod,
+        itemCount: created.lineItems.length,
+      },
+      request,
+    });
+    invalidateAdminCache();
 
     const deliveryLabel =
       effectiveDeliveryMethod === 'showroom_pickup'

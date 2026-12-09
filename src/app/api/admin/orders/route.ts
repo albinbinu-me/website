@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { revalidateStorefrontPaths } from '@/hooks/revalidate';
+import { invalidateAdminCache } from '@/lib/admin-cache';
 import { requirePortalRole } from '@/lib/auth';
 import { dbQuery, dbTransaction } from '@/lib/db';
 
@@ -65,8 +66,8 @@ export async function PATCH(request: Request) {
     let stockRestored = false;
 
     await dbTransaction(async (client) => {
-      const currentRes = await client.query<{ order_status: string }>(
-        'SELECT order_status FROM portal_orders WHERE id = $1 FOR UPDATE',
+      const currentRes = await client.query<{ order_status: string; stock_deducted: boolean }>(
+        'SELECT order_status, stock_deducted FROM portal_orders WHERE id = $1 FOR UPDATE',
         [id],
       );
       const current = currentRes.rows[0];
@@ -74,7 +75,11 @@ export async function PATCH(request: Request) {
         throw new Error('Order not found.');
       }
 
-      if (orderStatus === 'cancelled' && current.order_status !== 'cancelled') {
+      if (
+        orderStatus === 'cancelled' &&
+        current.order_status !== 'cancelled' &&
+        current.stock_deducted
+      ) {
         const itemsRes = await client.query<{ product_id: number | null; quantity: number }>(
           'SELECT product_id, quantity FROM portal_order_items WHERE order_id = $1',
           [id],
@@ -95,11 +100,16 @@ export async function PATCH(request: Request) {
       }
 
       await client.query(
-        'UPDATE portal_orders SET order_status = $1, updated_at = NOW() WHERE id = $2',
+        `UPDATE portal_orders
+         SET order_status = $1,
+             stock_deducted = CASE WHEN $1 = 'cancelled' THEN FALSE ELSE stock_deducted END,
+             updated_at = NOW()
+         WHERE id = $2`,
         [orderStatus, id],
       );
     });
 
+    invalidateAdminCache();
     if (stockRestored) {
       revalidateStorefrontPaths(['/', '/products']);
     }

@@ -276,19 +276,37 @@ export async function ensureSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
 
+        CREATE TABLE IF NOT EXISTS portal_admin_sessions (
+          id SERIAL PRIMARY KEY,
+          session_id TEXT NOT NULL UNIQUE,
+          user_id INTEGER NOT NULL REFERENCES portal_users(id) ON DELETE CASCADE,
+          ip_hash TEXT NOT NULL DEFAULT '',
+          user_agent TEXT NOT NULL DEFAULT '',
+          last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          expires_at TIMESTAMPTZ NOT NULL,
+          revoked_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_portal_admin_sessions_user
+          ON portal_admin_sessions (user_id, revoked_at, last_active_at DESC);
+
         CREATE TABLE IF NOT EXISTS portal_customers (
           id SERIAL PRIMARY KEY,
           firebase_uid TEXT NOT NULL UNIQUE,
-          name TEXT NOT NULL,
-          email TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL DEFAULT '',
+          email TEXT NOT NULL DEFAULT '',
           phone TEXT NOT NULL DEFAULT '',
+          phone_digits TEXT NOT NULL DEFAULT '',
           photo_url TEXT NOT NULL DEFAULT '',
           password_hash TEXT NOT NULL DEFAULT '',
           auth_provider TEXT NOT NULL DEFAULT 'google',
+          whatsapp_opt_in BOOLEAN NOT NULL DEFAULT TRUE,
           default_address_line TEXT NOT NULL DEFAULT '',
           default_city TEXT NOT NULL DEFAULT 'Kozhikode',
           default_state TEXT NOT NULL DEFAULT 'Kerala',
           default_pincode TEXT NOT NULL DEFAULT '',
+          default_address_meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
           last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -306,6 +324,44 @@ export async function ensureSchema(): Promise<void> {
 
         CREATE INDEX IF NOT EXISTS idx_portal_customer_resets_email
           ON portal_customer_resets (email, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS portal_product_reviews (
+          id SERIAL PRIMARY KEY,
+          product_id INTEGER,
+          product_slug TEXT NOT NULL,
+          customer_id INTEGER NOT NULL REFERENCES portal_customers(id) ON DELETE CASCADE,
+          customer_name TEXT NOT NULL,
+          rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+          title TEXT NOT NULL DEFAULT '',
+          comment TEXT NOT NULL,
+          verified_purchase BOOLEAN NOT NULL DEFAULT FALSE,
+          status TEXT NOT NULL CHECK (status IN ('published', 'hidden')) DEFAULT 'published',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE (product_slug, customer_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_portal_product_reviews_slug
+          ON portal_product_reviews (product_slug, status, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS portal_customer_activities (
+          id SERIAL PRIMARY KEY,
+          customer_id INTEGER REFERENCES portal_customers(id) ON DELETE SET NULL,
+          anon_session_id TEXT NOT NULL DEFAULT '',
+          event_type TEXT NOT NULL,
+          product_slug TEXT NOT NULL DEFAULT '',
+          category_slug TEXT NOT NULL DEFAULT '',
+          search_query TEXT NOT NULL DEFAULT '',
+          meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+          ip TEXT NOT NULL DEFAULT '',
+          user_agent TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_portal_customer_activities_customer
+          ON portal_customer_activities (customer_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_portal_customer_activities_created
+          ON portal_customer_activities (created_at DESC);
 
         CREATE TABLE IF NOT EXISTS portal_orders (
           id SERIAL PRIMARY KEY,
@@ -354,6 +410,14 @@ export async function ensureSchema(): Promise<void> {
         ALTER TABLE portal_media ADD COLUMN IF NOT EXISTS data BYTEA;
         ALTER TABLE portal_customers ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT '';
         ALTER TABLE portal_customers ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'google';
+        ALTER TABLE portal_customers ADD COLUMN IF NOT EXISTS phone_digits TEXT NOT NULL DEFAULT '';
+        ALTER TABLE portal_customers ADD COLUMN IF NOT EXISTS whatsapp_opt_in BOOLEAN NOT NULL DEFAULT TRUE;
+        ALTER TABLE portal_customers ADD COLUMN IF NOT EXISTS default_address_meta_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+        ALTER TABLE portal_customers DROP CONSTRAINT IF EXISTS portal_customers_email_key;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_portal_customers_unique_email
+          ON portal_customers (LOWER(email)) WHERE email <> '';
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_portal_customers_unique_phone
+          ON portal_customers (phone_digits) WHERE phone_digits <> '';
         ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS customer_id INTEGER REFERENCES portal_customers(id) ON DELETE SET NULL;
         ALTER TABLE portal_orders ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN NOT NULL DEFAULT FALSE;
         CREATE INDEX IF NOT EXISTS idx_portal_orders_customer_id ON portal_orders (customer_id);

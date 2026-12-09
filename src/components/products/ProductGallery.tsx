@@ -18,14 +18,14 @@ export function ProductGallery({ images }: { images: GalleryImage[] }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="relative aspect-square overflow-hidden rounded-3xl border border-[#e8e8ed] bg-[#f5f5f7]">
+    <div className="space-y-4 lg:sticky lg:top-28">
+      <div className="relative aspect-square overflow-hidden rounded-3xl border border-[#eae5d9] bg-[#f1ecdf]">
         <Image
           src={current.url}
           alt={current.alt}
           fill
           sizes="(max-width: 1024px) 100vw, 50vw"
-          className="object-cover"
+          className="object-cover transition-transform duration-500 hover:scale-[1.03]"
           priority
         />
       </div>
@@ -41,13 +41,14 @@ export function ProductGallery({ images }: { images: GalleryImage[] }) {
                 type="button"
                 onClick={() => setSelectedIndex(idx)}
                 aria-label={label}
-                className={`relative aspect-square overflow-hidden rounded-2xl border transition-all ${
+                aria-pressed={active}
+                className={`relative aspect-square overflow-hidden rounded-2xl border bg-[#f1ecdf] transition-all ${
                   active
-                    ? 'border-[#1d1d1f] ring-2 ring-[#1d1d1f]'
-                    : 'border-[#e8e8ed] opacity-75 hover:opacity-100'
+                    ? 'border-[#1e1b16] ring-2 ring-[#1e1b16]'
+                    : 'border-[#eae5d9] opacity-75 hover:border-[#a44a1d]/50 hover:opacity-100'
                 }`}
               >
-                <Image src={img.url} alt={img.alt} fill className="object-cover" />
+                <Image src={img.url} alt={img.alt} fill sizes="120px" className="object-cover" />
               </button>
             );
           })}

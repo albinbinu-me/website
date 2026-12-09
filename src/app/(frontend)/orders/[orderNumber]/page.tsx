@@ -84,17 +84,17 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
 
   if (!matchedOrder) {
     return (
-      <div className="bg-white py-16">
-        <div className="mx-auto max-w-xl rounded-3xl border border-[#e8e8ed] bg-[#fbfbfd] px-6 py-14 text-center">
-          <h1 className="text-xl font-semibold text-[#1d1d1f]">
+      <div className="bg-[#f7f4ec] py-16">
+        <div className="mx-auto max-w-xl rounded-3xl border border-[#eae5d9] bg-white px-6 py-14 text-center">
+          <h1 className="font-serif text-2xl font-semibold text-[#1e1b16]">
             {content.orderConfirmationPage.notFoundTitle}
           </h1>
-          <p className="mt-2 text-sm text-[#6e6e73]">
+          <p className="mt-2 text-sm text-[#6b655b]">
             {content.orderConfirmationPage.notFoundDescription}
           </p>
           <Link
             href="/products"
-            className="mt-6 inline-flex h-10 items-center rounded-full bg-[#1d1d1f] px-5 text-xs font-semibold text-white"
+            className="mt-6 inline-flex h-11 items-center rounded-full bg-[#1e1b16] px-6 text-xs font-semibold text-white hover:bg-[#a44a1d]"
           >
             {content.orderConfirmationPage.continueShoppingCta}
           </Link>
@@ -153,72 +153,71 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
   ];
 
   const whatsappTrackUrl = buildWhatsAppUrl(whatsappMessageLines.join('\n'));
-  const whatsappCtaLabel = content.orderConfirmationPage.whatsappSupportCta;
 
   return (
-    <div className="bg-white py-12 sm:py-16">
+    <div className="bg-[#f7f4ec] py-12 sm:py-16">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-[#e5e7eb] bg-[#fbfbfd] p-6 shadow-xs sm:p-10">
+        <div className="rounded-3xl border border-[#eae5d9] bg-white p-6 sm:p-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#15803d]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#343d32]/10 px-3.5 py-1 text-xs font-semibold text-[#343d32]">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>{statusBadge}</span>
             </span>
-            <span className="text-xs font-semibold text-[#6e6e73]">
+            <span className="text-xs font-semibold text-[#6b655b]">
               {matchedOrder.order_number}
             </span>
           </div>
 
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-[#1d1d1f] sm:text-3xl">
+          <h1 className="mt-4 font-serif text-3xl font-semibold tracking-tight text-[#1e1b16]">
             {greetingHeading}
           </h1>
-          <p className="mt-1.5 text-sm text-[#6e6e73]">{content.orderConfirmationPage.subtitle}</p>
+          <p className="mt-1.5 text-sm text-[#6b655b]">{content.orderConfirmationPage.subtitle}</p>
 
           {emailNoticeText ? (
-            <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-[#15803d]">
-              <MailCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 rounded-2xl border border-[#343d32]/20 bg-[#f1ecdf] px-4 py-3 text-xs font-medium text-[#343d32]">
+              <MailCheck className="h-4 w-4 shrink-0 text-[#a44a1d]" aria-hidden="true" />
               <span>{emailNoticeText}</span>
             </div>
           ) : null}
 
-          <dl className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[#e8e8ed] bg-white p-5 text-xs sm:grid-cols-2">
+          <dl className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[#eae5d9] bg-[#f7f4ec] p-5 text-xs sm:grid-cols-2">
             <div>
-              <dt className="font-semibold uppercase tracking-wider text-[#6e6e73]">
+              <dt className="font-semibold uppercase tracking-wider text-[#6b655b]">
                 {content.orderConfirmationPage.orderNumberLabel}
               </dt>
-              <dd className="mt-1 font-bold text-[#1d1d1f]">{matchedOrder.order_number}</dd>
+              <dd className="mt-1 font-bold text-[#1e1b16]">{matchedOrder.order_number}</dd>
             </div>
             <div>
-              <dt className="font-semibold uppercase tracking-wider text-[#6e6e73]">
+              <dt className="font-semibold uppercase tracking-wider text-[#6b655b]">
                 {content.orderConfirmationPage.paymentMethodLabel}
               </dt>
-              <dd className="mt-1 font-semibold text-[#1d1d1f]">{paymentLabel}</dd>
+              <dd className="mt-1 font-semibold text-[#1e1b16]">{paymentLabel}</dd>
             </div>
             <div>
-              <dt className="font-semibold uppercase tracking-wider text-[#6e6e73]">
+              <dt className="font-semibold uppercase tracking-wider text-[#6b655b]">
                 {content.orderConfirmationPage.deliveryMethodLabel}
               </dt>
-              <dd className="mt-1 font-semibold text-[#1d1d1f]">{deliveryLabel}</dd>
+              <dd className="mt-1 font-semibold text-[#1e1b16]">{deliveryLabel}</dd>
             </div>
             <div>
-              <dt className="font-semibold uppercase tracking-wider text-[#6e6e73]">
+              <dt className="font-semibold uppercase tracking-wider text-[#6b655b]">
                 {content.orderConfirmationPage.shippingAddressLabel}
               </dt>
-              <dd className="mt-1 font-medium text-[#1d1d1f]">{destinationText}</dd>
+              <dd className="mt-1 font-medium text-[#1e1b16]">{destinationText}</dd>
             </div>
           </dl>
 
           <div className="mt-6">
-            <h2 className="text-sm font-semibold text-[#1d1d1f]">
+            <h2 className="font-serif text-lg font-semibold text-[#1e1b16]">
               {content.orderConfirmationPage.itemsHeading}
             </h2>
-            <ul className="mt-3 divide-y divide-[#eceae4] rounded-2xl border border-[#e8e8ed] bg-white px-4">
+            <ul className="mt-3 divide-y divide-[#eae5d9] rounded-2xl border border-[#eae5d9] bg-white px-4">
               {orderItems.map((item) => {
                 const qtyText = `${item.quantity} × ${formatInrPrice(item.unit_price_inr)}`;
                 return (
                   <li key={item.product_slug} className="flex items-center gap-3 py-3">
                     {item.image_url ? (
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#e8e8ed]">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#eae5d9] bg-[#f1ecdf]">
                         <Image
                           src={item.image_url}
                           alt={item.product_name}
@@ -229,12 +228,12 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
                       </div>
                     ) : null}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-[#1d1d1f]">
+                      <p className="truncate text-xs font-semibold text-[#1e1b16]">
                         {item.product_name}
                       </p>
-                      <p className="text-[11px] text-[#6e6e73]">{qtyText}</p>
+                      <p className="text-[11px] text-[#6b655b]">{qtyText}</p>
                     </div>
-                    <span className="shrink-0 text-xs font-bold text-[#1d1d1f]">
+                    <span className="shrink-0 text-xs font-bold tabular-nums text-[#1e1b16]">
                       {formatInrPrice(item.line_total_inr)}
                     </span>
                   </li>
@@ -243,29 +242,29 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
             </ul>
           </div>
 
-          <dl className="mt-5 space-y-2 border-t border-[#e8e8ed] pt-4 text-sm">
-            <div className="flex justify-between text-[#6e6e73]">
+          <dl className="mt-5 space-y-2 border-t border-[#eae5d9] pt-4 text-sm">
+            <div className="flex justify-between text-[#6b655b]">
               <dt>{content.orderConfirmationPage.subtotalLabel}</dt>
-              <dd>{formatInrPrice(matchedOrder.subtotal_inr)}</dd>
+              <dd className="tabular-nums">{formatInrPrice(matchedOrder.subtotal_inr)}</dd>
             </div>
-            <div className="flex justify-between text-[#6e6e73]">
+            <div className="flex justify-between text-[#6b655b]">
               <dt>{content.orderConfirmationPage.shippingLabel}</dt>
-              <dd>
+              <dd className="font-semibold text-[#343d32]">
                 {matchedOrder.shipping_inr === 0
                   ? content.checkoutPage.freeShippingLabel
                   : formatInrPrice(matchedOrder.shipping_inr)}
               </dd>
             </div>
-            <div className="flex justify-between border-t border-[#e8e8ed] pt-3 text-base font-bold text-[#1d1d1f]">
+            <div className="flex justify-between border-t border-[#eae5d9] pt-3 text-base font-bold text-[#1e1b16]">
               <dt>{content.orderConfirmationPage.totalLabel}</dt>
-              <dd>{formatInrPrice(matchedOrder.total_inr)}</dd>
+              <dd className="tabular-nums">{formatInrPrice(matchedOrder.total_inr)}</dd>
             </div>
           </dl>
 
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
               href="/products"
-              className="inline-flex h-11 items-center justify-center rounded-full bg-[#1d1d1f] px-6 text-xs font-semibold text-white hover:bg-[#333336]"
+              className="inline-flex h-11 items-center justify-center rounded-full bg-[#a44a1d] px-6 text-xs font-semibold text-white transition-colors hover:bg-[#8d3e17]"
             >
               {content.orderConfirmationPage.continueShoppingCta}
             </Link>
@@ -273,10 +272,10 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
               href={whatsappTrackUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#15803d] px-6 text-xs font-semibold text-white hover:bg-[#166534]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#1e1b16] bg-white px-6 text-xs font-semibold text-[#1e1b16] transition-colors hover:bg-[#f1ecdf]"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>{whatsappCtaLabel}</span>
+              <span>{content.orderConfirmationPage.whatsappSupportCta}</span>
             </a>
           </div>
         </div>

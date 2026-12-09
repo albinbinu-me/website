@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { trackCustomerEvent } from '@/lib/track-activity';
 
 export interface ShortlistItem {
   id: string;
@@ -120,6 +121,9 @@ export function ShortlistProvider({ children }: { children: ReactNode }) {
       ? current.filter((entry) => entry.slug !== item.slug)
       : [item, ...current].slice(0, 25);
     writeStore(next);
+    if (!exists) {
+      trackCustomerEvent({ eventType: 'shortlist_add', productSlug: item.slug });
+    }
   }, []);
 
   const removeItem = useCallback((slug: string) => {

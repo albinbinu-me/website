@@ -37,7 +37,7 @@ export function CustomerAuthModal() {
           closeAuthModal();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1e1b16]/60 p-4 backdrop-blur-xs"
     >
       <AuthExperience
         key={modalDefaultMode}

@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requirePortalRole } from '@/lib/auth';
+import {
+  clearSessionCookie,
+  isSecureRequest,
+  requirePortalRole,
+  revokeAllAdminSessionsForUser,
+} from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
 import { blockIpForMinutes, getClientIp, normalizeIp, unblockIp } from '@/lib/security';
 
@@ -18,12 +23,15 @@ const securityActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('clear_logs'),
   }),
+  z.object({
+    action: z.literal('revoke_all_sessions'),
+  }),
 ]);
 
 export async function POST(request: Request) {
-  const user = await requirePortalRole(['admin']);
+  const user = await requirePortalRole(['admin', 'editor']);
   if (!user) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -33,8 +41,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid security action payload.' }, { status: 400 });
     }
 
-    const currentIp = getClientIp(request.headers);
     const data = parsed.data;
+    if (data.action === 'revoke_all_sessions') {
+      await revokeAllAdminSessionsForUser(user.id);
+      const response = NextResponse.json(
+        { ok: true, revokedAll: true },
+        { status: 200, headers: { 'Cache-Control': 'private, no-store' } },
+      );
+      clearSessionCookie(response, isSecureRequest(request));
+      return response;
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const currentIp = getClientIp(request.headers);
 
     if (data.action === 'block_ip') {
       const targetIp = normalizeIp(data.ip);

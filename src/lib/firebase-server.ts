@@ -15,6 +15,9 @@ declare global {
 export interface VerifiedFirebaseUser {
   uid: string;
   email: string;
+  phoneNumber: string;
+  phoneDigits: string;
+  provider: 'google' | 'phone';
   name: string;
   picture: string;
 }
@@ -128,8 +131,12 @@ interface FirebaseJwtPayload {
   auth_time?: number;
   email?: string;
   email_verified?: boolean;
+  phone_number?: string;
   name?: string;
   picture?: string;
+  firebase?: {
+    sign_in_provider?: string;
+  };
 }
 
 /**
@@ -194,19 +201,33 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFi
   if (typeof payload.sub !== 'string' || !payload.sub.trim() || payload.sub.length > 128) {
     throw new Error('Firebase user subject is invalid.');
   }
-  if (!payload.email || !payload.email.includes('@') || payload.email_verified !== true) {
-    throw new Error('Please use a Google account with a verified email address.');
+  const rawPhone = typeof payload.phone_number === 'string' ? payload.phone_number.trim() : '';
+  const digits = rawPhone.replace(/\D/g, '');
+  const normalizedPhoneDigits = digits.length >= 10 ? digits.slice(-10) : '';
+  const hasVerifiedEmail = Boolean(
+    payload.email && payload.email.includes('@') && payload.email_verified === true,
+  );
+
+  if (!hasVerifiedEmail && !normalizedPhoneDigits) {
+    throw new Error('Please verify with a Google account or a valid mobile OTP before continuing.');
   }
 
-  const normalizedEmail = payload.email.trim().toLowerCase();
-  const displayName =
-    (typeof payload.name === 'string' && payload.name.trim()) ||
-    normalizedEmail.split('@')[0] ||
-    'Customer';
+  const normalizedEmail =
+    hasVerifiedEmail && payload.email ? payload.email.trim().toLowerCase() : '';
+  const signInProvider =
+    payload.firebase?.sign_in_provider === 'phone' || !hasVerifiedEmail ? 'phone' : 'google';
+  const defaultLabel =
+    signInProvider === 'phone' && normalizedPhoneDigits
+      ? `Customer ${normalizedPhoneDigits.slice(-4)}`
+      : normalizedEmail.split('@')[0] || 'Customer';
+  const displayName = (typeof payload.name === 'string' && payload.name.trim()) || defaultLabel;
 
   return {
     uid: payload.sub.trim(),
     email: normalizedEmail,
+    phoneNumber: rawPhone.slice(0, 24),
+    phoneDigits: normalizedPhoneDigits,
+    provider: signInProvider,
     name: displayName.slice(0, 80),
     picture: typeof payload.picture === 'string' ? payload.picture.trim().slice(0, 500) : '',
   };

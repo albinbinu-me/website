@@ -202,3 +202,32 @@ export async function unblockIp(ip: string): Promise<void> {
   await dbQuery('DELETE FROM portal_blocked_ips WHERE ip = $1', [cleanIp]);
   invalidateSecurityCache();
 }
+
+/**
+ * Records an admin security or authentication event into portal_visitor_logs.
+ */
+export async function logSecurityEvent(entry: Record<string, unknown>): Promise<void> {
+  const ip = typeof entry.ip === 'string' && entry.ip ? entry.ip : '127.0.0.1';
+  const host = typeof entry.host === 'string' && entry.host ? entry.host : 'localhost';
+  const method = typeof entry.method === 'string' && entry.method ? entry.method : 'POST';
+  const path = typeof entry.path === 'string' && entry.path ? entry.path : '/api/admin/auth/login';
+  const statusCode = typeof entry.statusCode === 'number' ? entry.statusCode : 200;
+  const userAgent =
+    typeof entry.userAgent === 'string'
+      ? entry.userAgent
+      : typeof entry.detail === 'string'
+        ? entry.detail
+        : '';
+  const location = typeof entry.location === 'string' ? entry.location : '';
+
+  await recordVisitorEvent({
+    ip,
+    host,
+    method,
+    path,
+    eventType: 'admin_access',
+    statusCode,
+    userAgent,
+    location,
+  });
+}
