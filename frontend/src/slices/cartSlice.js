@@ -40,11 +40,19 @@ const cartSlice = createSlice({
     },
     clearCartItems: (state, action) => {
       state.cartItems = [];
-      localStorage.setItem('cart', JSON.stringify(state));
+      return updateCart(state);
     },
     // NOTE: here we need to reset state for when a user logs out so the next
     // user doesn't inherit the previous users cart and shipping
-    resetCart: (state) => (state = initialState),
+    resetCart: () => ({
+      cartItems: [],
+      shippingAddress: {},
+      paymentMethod: 'PayPal',
+      itemsPrice: '0.00',
+      shippingPrice: '0.00',
+      taxPrice: '0.00',
+      totalPrice: '0.00',
+    }),
   },
 });
 

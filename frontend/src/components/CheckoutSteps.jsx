@@ -1,50 +1,33 @@
 import React from 'react';
-import { Nav } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 
 const CheckoutSteps = ({ step1, step2, step3, step4 }) => {
+  const steps = [
+    { label: 'Sign In', to: '/login', active: step1 },
+    { label: 'Shipping', to: '/shipping', active: step2 },
+    { label: 'Payment', to: '/payment', active: step3 },
+    { label: 'Place Order', to: '/placeorder', active: step4 },
+  ];
+
   return (
-    <Nav className='justify-content-center mb-4'>
-      <Nav.Item>
-        {step1 ? (
-          <Nav.Link as={Link} to='/login'>
-            Sign In
-          </Nav.Link>
-        ) : (
-          <Nav.Link disabled>Sign In</Nav.Link>
-        )}
-      </Nav.Item>
-
-      <Nav.Item>
-        {step2 ? (
-          <Nav.Link as={Link} to='/shipping'>
-            Shipping
-          </Nav.Link>
-        ) : (
-          <Nav.Link disabled>Shipping</Nav.Link>
-        )}
-      </Nav.Item>
-
-      <Nav.Item>
-        {step3 ? (
-          <Nav.Link as={Link} to='/payment'>
-            Payment
-          </Nav.Link>
-        ) : (
-          <Nav.Link disabled>Payment</Nav.Link>
-        )}
-      </Nav.Item>
-
-      <Nav.Item>
-        {step4 ? (
-          <Nav.Link as={Link} to='/placeorder'>
-            Place Order
-          </Nav.Link>
-        ) : (
-          <Nav.Link disabled>Place Order</Nav.Link>
-        )}
-      </Nav.Item>
-    </Nav>
+    <nav className="mb-8 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
+      {steps.map((step, idx) => (
+        <React.Fragment key={step.label}>
+          {step.active ? (
+            <Link
+              to={step.to}
+              className="rounded-full bg-[#1e1b16] px-4 py-1.5 text-xs font-semibold text-white"
+            >
+              {idx + 1}. {step.label}
+            </Link>
+          ) : (
+            <span className="rounded-full border border-[#eae5d9] bg-white px-4 py-1.5 text-xs font-medium text-[#8c8478]">
+              {idx + 1}. {step.label}
+            </span>
+          )}
+        </React.Fragment>
+      ))}
+    </nav>
   );
 };
 

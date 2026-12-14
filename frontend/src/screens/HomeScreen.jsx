@@ -1,55 +1,57 @@
-import { Row, Col } from 'react-bootstrap';
+import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useGetProductsQuery } from '../slices/productsApiSlice';
-import { Link } from 'react-router-dom';
-import Product from '../components/Product';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
-import Paginate from '../components/Paginate';
-import ProductCarousel from '../components/ProductCarousel';
 import Meta from '../components/Meta';
+import HeroSlider from '../components/home/HeroSlider';
+import CategorySection from '../components/home/CategorySection';
+import FeaturedProductsSection from '../components/home/FeaturedProductsSection';
+import OffersSection from '../components/home/OffersSection';
+import ShowroomSection from '../components/home/ShowroomSection';
+import CatalogScreen from './CatalogScreen';
+import { content } from '../content/site';
 
 const HomeScreen = () => {
   const { pageNumber, keyword } = useParams();
-
   const { data, isLoading, error } = useGetProductsQuery({
     keyword,
-    pageNumber,
+    pageNumber: pageNumber || 1,
+    pageSize: keyword || pageNumber ? 12 : 8,
   });
+
+  // Search or paginated browsing uses the Mall of Decor catalog layout
+  if (keyword || pageNumber) {
+    return <CatalogScreen />;
+  }
 
   return (
     <>
-      {!keyword ? (
-        <ProductCarousel />
-      ) : (
-        <Link to='/' className='btn btn-light mb-4'>
-          Go Back
-        </Link>
-      )}
+      <Meta
+        title={content.seo.defaultTitle}
+        description={content.seo.defaultDescription}
+      />
+      <HeroSlider />
+      <CategorySection />
       {isLoading ? (
-        <Loader />
+        <div className="bg-[#efe9db] py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <Loader />
+          </div>
+        </div>
       ) : error ? (
-        <Message variant='danger'>
-          {error?.data?.message || error.error}
-        </Message>
+        <div className="bg-[#efe9db] py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <Message variant="danger">
+              {error?.data?.message || error.error}
+            </Message>
+          </div>
+        </div>
       ) : (
-        <>
-          <Meta />
-          <h1>Latest Products</h1>
-          <Row>
-            {data.products.map((product) => (
-              <Col key={product._id} sm={12} md={6} lg={4} xl={3}>
-                <Product product={product} />
-              </Col>
-            ))}
-          </Row>
-          <Paginate
-            pages={data.pages}
-            page={data.page}
-            keyword={keyword ? keyword : ''}
-          />
-        </>
+        <FeaturedProductsSection products={data?.products || []} />
       )}
+      <OffersSection />
+      <ShowroomSection />
     </>
   );
 };

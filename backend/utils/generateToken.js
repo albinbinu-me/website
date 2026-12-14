@@ -1,9 +1,7 @@
-import jwt from 'jsonwebtoken';
+import { signJwt } from './jwtToken.js';
 
 const generateToken = (res, userId) => {
-  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
-    expiresIn: '30d',
-  });
+  const token = signJwt({ userId }, process.env.JWT_SECRET, 30 * 24 * 60 * 60);
 
   // Set JWT as an HTTP-Only cookie
   res.cookie('jwt', token, {

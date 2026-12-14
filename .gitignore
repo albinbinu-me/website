@@ -29,3 +29,5 @@ uploads/*jpg
 
 # API tests
 http
+.local-db.json
+.local-test-db.json

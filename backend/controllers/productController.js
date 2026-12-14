@@ -5,24 +5,35 @@ import Product from '../models/productModel.js';
 // @route   GET /api/products
 // @access  Public
 const getProducts = asyncHandler(async (req, res) => {
-  const pageSize = process.env.PAGINATION_LIMIT;
+  const defaultLimit = Number(process.env.PAGINATION_LIMIT) || 8;
+  const requestedLimit = Number(req.query.pageSize);
+  const pageSize =
+    Number.isFinite(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, 400)
+      : defaultLimit;
   const page = Number(req.query.pageNumber) || 1;
 
-  const keyword = req.query.keyword
-    ? {
-        name: {
-          $regex: req.query.keyword,
-          $options: 'i',
-        },
-      }
-    : {};
+  const filter = {};
+  const trimmedKeyword = String(req.query.keyword || '').trim();
+  if (trimmedKeyword) {
+    filter.$or = [
+      { name: { $regex: trimmedKeyword, $options: 'i' } },
+      { category: { $regex: trimmedKeyword, $options: 'i' } },
+      { brand: { $regex: trimmedKeyword, $options: 'i' } },
+    ];
+  }
 
-  const count = await Product.countDocuments({ ...keyword });
-  const products = await Product.find({ ...keyword })
+  const trimmedCategory = String(req.query.category || '').trim();
+  if (trimmedCategory && trimmedCategory !== 'all') {
+    filter.categorySlug = trimmedCategory;
+  }
+
+  const count = await Product.countDocuments(filter);
+  const products = await Product.find(filter)
     .limit(pageSize)
     .skip(pageSize * (page - 1));
 
-  res.json({ products, page, pages: Math.ceil(count / pageSize) });
+  res.json({ products, page, pages: Math.ceil(count / pageSize), total: count });
 });
 
 // @desc    Fetch single product

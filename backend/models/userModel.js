@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { createSwitchableModel } from '../utils/localDb.js';
 
 const userSchema = mongoose.Schema(
   {
@@ -42,6 +43,8 @@ userSchema.pre('save', async function (next) {
   this.password = await bcrypt.hash(this.password, salt);
 });
 
-const User = mongoose.model('User', userSchema);
+const User = createSwitchableModel('User', userSchema, 'users', {
+  isAdmin: false,
+});
 
 export default User;

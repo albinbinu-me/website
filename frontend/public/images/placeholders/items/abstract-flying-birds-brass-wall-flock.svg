@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Minimalist Flying Birds Metal Wall Flock (Set of 5)">
+  <defs>
+    <linearGradient id="g-abstract-flying-birds-brass-wall-flock" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#faf8f6"/>
+      <stop offset="100%" stop-color="#f2e8df"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#g-abstract-flying-birds-brass-wall-flock)"/>
+  <rect x="34" y="34" width="732" height="732" rx="40" fill="none" stroke="#2c221e" stroke-opacity="0.08" stroke-width="2"/>
+  <g transform="translate(400 375) rotate(0)">
+        <circle r="126" fill="none" stroke="#2c221e" stroke-width="3"/>
+        <circle r="86" fill="none" stroke="#9e5a3c" stroke-width="4"/>
+        <circle cx="48" cy="-42" r="46" fill="#9e5a3c" fill-opacity="0.16" stroke="#9e5a3c" stroke-width="3"/>
+        <circle cx="-48" cy="40" r="38" fill="#2c221e" fill-opacity="0.06" stroke="#2c221e" stroke-width="2.5"/>
+      </g>
+  <g transform="translate(400 618)">
+    <rect x="-165" y="-22" width="330" height="44" rx="22" fill="#ffffff" stroke="#9e5a3c" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="0" y="6" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" letter-spacing="1.2" fill="#9e5a3c">WALL ART</text>
+  </g>
+  <text x="400" y="688" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" fill="#2c221e">Minimalist Flying Birds Metal Wall...</text>
+  <text x="400" y="724" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="500" fill="#2c221e" fill-opacity="0.55">MALL OF DECOR · IN-SHOWROOM STOCK</text>
+</svg>

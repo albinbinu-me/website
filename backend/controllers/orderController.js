@@ -10,7 +10,7 @@ import { verifyPayPalPayment, checkIfNewTransaction } from '../utils/paypal.js';
 const addOrderItems = asyncHandler(async (req, res) => {
   const { orderItems, shippingAddress, paymentMethod } = req.body;
 
-  if (orderItems && orderItems.length === 0) {
+  if (!orderItems || orderItems.length === 0) {
     res.status(400);
     throw new Error('No order items');
   } else {
@@ -29,6 +29,10 @@ const addOrderItems = asyncHandler(async (req, res) => {
       const matchingItemFromDB = itemsFromDB.find(
         (itemFromDB) => itemFromDB._id.toString() === itemFromClient._id
       );
+      if (!matchingItemFromDB) {
+        res.status(404);
+        throw new Error(`Product not found: ${itemFromClient._id}`);
+      }
       return {
         ...itemFromClient,
         product: itemFromClient._id,
@@ -76,6 +80,11 @@ const getOrderById = asyncHandler(async (req, res) => {
   );
 
   if (order) {
+    const orderUserId = String(order.user?._id || order.user);
+    if (!req.user.isAdmin && orderUserId !== String(req.user._id)) {
+      res.status(401);
+      throw new Error('Not authorized to view this order');
+    }
     res.json(order);
   } else {
     res.status(404);

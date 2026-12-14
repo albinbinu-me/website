@@ -6,10 +6,13 @@ import { FaTimes } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import Message from '../components/Message';
 import Loader from '../components/Loader';
+import Meta from '../components/Meta';
 import { useProfileMutation } from '../slices/usersApiSlice';
 import { useGetMyOrdersQuery } from '../slices/ordersApiSlice';
 import { setCredentials } from '../slices/authSlice';
 import { Link } from 'react-router-dom';
+import { formatInrPrice } from '../utils/currency';
+import { content } from '../content/site';
 
 const ProfileScreen = () => {
   const [name, setName] = useState('');
@@ -45,6 +48,8 @@ const ProfileScreen = () => {
           password,
         }).unwrap();
         dispatch(setCredentials({ ...res }));
+        setPassword('');
+        setConfirmPassword('');
         toast.success('Profile updated successfully');
       } catch (err) {
         toast.error(err?.data?.message || err.error);
@@ -54,6 +59,7 @@ const ProfileScreen = () => {
 
   return (
     <Row>
+      <Meta title={`Profile & Orders | ${content.brand.name}`} />
       <Col md={3}>
         <h2>User Profile</h2>
 
@@ -129,7 +135,7 @@ const ProfileScreen = () => {
                 <tr key={order._id}>
                   <td>{order._id}</td>
                   <td>{order.createdAt.substring(0, 10)}</td>
-                  <td>{order.totalPrice}</td>
+                  <td>{formatInrPrice(order.totalPrice)}</td>
                   <td>
                     {order.isPaid ? (
                       order.paidAt.substring(0, 10)

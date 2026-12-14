@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { createSwitchableModel } from '../utils/localDb.js';
 
 const orderSchema = mongoose.Schema(
   {
@@ -78,6 +79,13 @@ const orderSchema = mongoose.Schema(
   }
 );
 
-const Order = mongoose.model('Order', orderSchema);
+const Order = createSwitchableModel('Order', orderSchema, 'orders', {
+  itemsPrice: 0.0,
+  taxPrice: 0.0,
+  shippingPrice: 0.0,
+  totalPrice: 0.0,
+  isPaid: false,
+  isDelivered: false,
+});
 
 export default Order;

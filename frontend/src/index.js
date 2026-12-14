@@ -15,10 +15,17 @@ import { HelmetProvider } from 'react-helmet-async';
 import PrivateRoute from './components/PrivateRoute';
 import AdminRoute from './components/AdminRoute';
 import HomeScreen from './screens/HomeScreen';
+import CatalogScreen from './screens/CatalogScreen';
 import ProductScreen from './screens/ProductScreen';
 import CartScreen from './screens/CartScreen';
 import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
+import {
+  OffersPageScreen,
+  GalleryPageScreen,
+  HelpPageScreen,
+  ContactPageScreen,
+} from './screens/StorefrontPages';
 import ShippingScreen from './screens/ShippingScreen';
 import PaymentScreen from './screens/PaymentScreen';
 import PlaceOrderScreen from './screens/PlaceOrderScreen';
@@ -37,6 +44,8 @@ const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path='/' element={<App />}>
       <Route index={true} path='/' element={<HomeScreen />} />
+      <Route path='/products' element={<CatalogScreen />} />
+      <Route path='/products/:pageNumber' element={<CatalogScreen />} />
       <Route path='/search/:keyword' element={<HomeScreen />} />
       <Route path='/page/:pageNumber' element={<HomeScreen />} />
       <Route
@@ -44,6 +53,10 @@ const router = createBrowserRouter(
         element={<HomeScreen />}
       />
       <Route path='/product/:id' element={<ProductScreen />} />
+      <Route path='/offers' element={<OffersPageScreen />} />
+      <Route path='/gallery' element={<GalleryPageScreen />} />
+      <Route path='/help' element={<HelpPageScreen />} />
+      <Route path='/contact' element={<ContactPageScreen />} />
       <Route path='/cart' element={<CartScreen />} />
       <Route path='/login' element={<LoginScreen />} />
       <Route path='/register' element={<RegisterScreen />} />

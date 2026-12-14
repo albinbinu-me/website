@@ -10,6 +10,7 @@ import {
   useCreateProductMutation,
 } from '../../slices/productsApiSlice';
 import { toast } from 'react-toastify';
+import { formatInrPrice } from '../../utils/currency';
 
 const ProductListScreen = () => {
   const { pageNumber } = useParams();
@@ -24,7 +25,7 @@ const ProductListScreen = () => {
   const deleteHandler = async (id) => {
     if (window.confirm('Are you sure')) {
       try {
-        await deleteProduct(id);
+        await deleteProduct(id).unwrap();
         refetch();
       } catch (err) {
         toast.error(err?.data?.message || err.error);
@@ -38,7 +39,7 @@ const ProductListScreen = () => {
   const createProductHandler = async () => {
     if (window.confirm('Are you sure you want to create a new product?')) {
       try {
-        await createProduct();
+        await createProduct().unwrap();
         refetch();
       } catch (err) {
         toast.error(err?.data?.message || err.error);
@@ -53,8 +54,8 @@ const ProductListScreen = () => {
           <h1>Products</h1>
         </Col>
         <Col className='text-end'>
-          <Button className='my-3' onClick={createProductHandler}>
-            <FaPlus /> Create Product
+          <Button className='my-3 whitespace-nowrap' onClick={createProductHandler}>
+            <FaPlus className='inline mr-1' /> Create Product
           </Button>
         </Col>
       </Row>
@@ -83,7 +84,7 @@ const ProductListScreen = () => {
                 <tr key={product._id}>
                   <td>{product._id}</td>
                   <td>{product.name}</td>
-                  <td>${product.price}</td>
+                  <td>{formatInrPrice(product.price)}</td>
                   <td>{product.category}</td>
                   <td>{product.brand}</td>
                   <td>
